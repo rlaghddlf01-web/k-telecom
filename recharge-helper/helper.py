@@ -58,6 +58,11 @@ SMS_OPENED_FALLBACK = (
 def sms_text(key: str, lang: str, number: str = "") -> str:
     """고객 언어로 번역된 문자 문구를 사이트에서 받아 온다. 언어를 모르거나 받지 못하면 한국어+영어 문구를 쓴다."""
     fallback = SMS_NOT_MEMBER if key == "not_member" else SMS_OPENED_FALLBACK
+    if key == "otp":
+        fallback = (
+            "[케이텔레콤] 인증번호는 {code}입니다. 5분 안에 입력해 주세요. 다른 사람에게 알려 주지 마세요.\n\n"
+            "[K-Telecom] Your verification code is {code}. Please enter it within 5 minutes. Do not share it with anyone."
+        )
     if lang:
         try:
             req = urllib.request.Request(
