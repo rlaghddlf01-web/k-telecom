@@ -103,10 +103,26 @@ def safe_click(page, name: str) -> None:
 PHONE_INPUT = "#telNoSub"  # 판매점 충전 화면의 '뒤 8자리 입력' 칸
 
 
+def auto_login(page) -> bool:
+    """.env 에 판매점 아이디/비밀번호가 있으면 로그인 화면에 직접 넣어 로그인한다. 비밀번호는 .env 에만 있고 어디에도 보내지 않는다."""
+    uid, pw = os.environ.get("FREET_ID", ""), os.environ.get("FREET_PW", "")
+    if not (uid and pw) or page.locator("#certificationId").count() == 0:
+        return False
+    page.fill("#certificationId", uid)
+    page.fill("#certificationPw", pw)
+    page.get_by_role("button", name="로그인").first.click()
+    page.wait_for_load_state("domcontentloaded")
+    page.wait_for_timeout(2500)
+    print(f"[{now()}] 판매점에 자동 로그인했습니다.")
+    return True
+
+
 def open_charge_page(page, url: str = PARTNER_CHARGE_URL) -> None:
     """충전 화면을 연다. 로그인이 안 되어 있으면 사장님이 로그인할 때까지 기다린다."""
     # 판매점 화면은 부속 파일이 끝나지 않아 'load' 가 영영 안 올 때가 있다. 내용(DOM)만 뜨면 진행한다.
     page.goto(url, wait_until="domcontentloaded")
+    if page.locator(PHONE_INPUT).count() == 0 and auto_login(page):
+        page.goto(url, wait_until="domcontentloaded")
     if page.locator(PHONE_INPUT).count() == 0:
         print("\n열린 브라우저에서 판매점에 로그인하세요. 로그인이 끝나면 여기서 Enter 를 누르세요.")
         ask("로그인했으면 Enter: ")
