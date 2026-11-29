@@ -26,6 +26,8 @@ export function freetStartUrl(lang: Lang, plan?: { name: string; network: string
   if (!host) return FREET_SELF_URL;
   const proto = /^(localhost|127\.0\.0\.1)(:|$)/.test(host) ? 'http' : 'https';
   const tl = GOOGLE_LANG[lang];
+  // 번역이 필요 없는 한국어 고객은 중계를 거치지 않고 프리티로 바로 연결한다 (본인인증 정보가 우리 서버를 지나가지 않게)
+  if (!tl) return FREET_SELF_URL;
   const pick = plan ? `&ftplan=${encodeURIComponent(plan.name)}&ftnet=${encodeURIComponent(plan.network)}` : '';
   return `${proto}://${host}/self/custSel?usimType=U&storeAgentIdKey=${STORE_KEY}${tl ? `&tl=${tl}` : ''}${pick}`;
 }
