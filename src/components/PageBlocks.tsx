@@ -1,7 +1,8 @@
+import { Fragment } from 'react';
 import Link from '@/components/LocaleLink';
 import OpenChatButton from '@/components/OpenChatButton';
 import {
-  Truck, Languages, ScanLine, Wrench, Wifi, Tv, Globe2, CardSim, Smartphone, ShieldCheck,
+  ArrowDown, ArrowRight, Truck, Languages, ScanLine, Wrench, Wifi, Tv, Globe2, CardSim, Smartphone, ShieldCheck,
   Headset, Wallet, BadgeCheck, Handshake, Clock, Info, ChevronDown, ExternalLink,
   type LucideIcon,
 } from 'lucide-react';
@@ -61,6 +62,31 @@ function BlockView({ block }: { block: Block }) {
       );
 
     case 'steps':
+      // flow: 단계 사이에 화살표를 넣어 "다음으로 이어지는 순서"가 한눈에 보이게 한다 (좁은 화면은 아래 화살표, 넓은 화면은 오른쪽 화살표)
+      if (block.flow) {
+        return (
+          <div>
+            <Heading>{block.heading}</Heading>
+            <ol className="flex flex-col items-stretch gap-1 lg:flex-row lg:gap-0">
+              {block.items.map((s, i) => (
+                <Fragment key={s.title}>
+                  {i > 0 && (
+                    <li aria-hidden="true" className="flex items-center justify-center py-1 text-brand lg:px-2 lg:py-0">
+                      <ArrowDown className="h-7 w-7 lg:hidden" strokeWidth={3} />
+                      <ArrowRight className="hidden h-7 w-7 lg:block rtl:-scale-x-100" strokeWidth={3} />
+                    </li>
+                  )}
+                  <li className="flex-1 rounded-2xl border-2 border-brand/15 bg-white p-5 shadow-sm">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand text-sm font-black text-white">{i + 1}</span>
+                    <h3 className="mt-3 text-base font-extrabold">{t(s.title)}</h3>
+                    <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{t(s.desc)}</p>
+                  </li>
+                </Fragment>
+              ))}
+            </ol>
+          </div>
+        );
+      }
       return (
         <div>
           <Heading>{block.heading}</Heading>

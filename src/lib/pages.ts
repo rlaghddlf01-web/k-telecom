@@ -9,7 +9,7 @@ export type Block =
   | { type: 'notice'; text: string }
   | { type: 'text'; heading?: string; paragraphs: string[] }
   | { type: 'cards'; items: { icon: IconName; title: string; desc: string }[] }
-  | { type: 'steps'; heading?: string; items: { title: string; desc: string }[] }
+  | { type: 'steps'; heading?: string; items: { title: string; desc: string }[]; flow?: boolean }
   | { type: 'table'; heading?: string; head?: string[]; rows: string[][] }
   | { type: 'faq'; items: { q: string; a: string }[] }
   | { type: 'links'; heading?: string; items: { label: string; href: string }[] }
@@ -45,6 +45,7 @@ export const PAGES: PageDef[] = [
       {
         type: 'steps',
         heading: '한눈에 보는 가입 흐름',
+        flow: true,
         items: [
           { title: '셀프개통 신청', desc: '프리티 가입 화면에서 직접 신청합니다. 본인확인은 인증서로 하니, 인증서가 없으면 아래 안내로 먼저 만드세요.' },
           { title: '가입 승인', desc: '신청한 내용이 확인되고 가입이 승인됩니다.' },
