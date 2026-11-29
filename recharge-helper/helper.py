@@ -362,29 +362,99 @@ def sync_applications(page, optins: dict) -> None:
             opt["stages"] = list(sent)
 
 
+def get_json(path: str) -> dict:
+    req = urllib.request.Request(f"{SITE_URL}{path}", headers={"x-worker-secret": SECRET})
+    with urllib.request.urlopen(req, timeout=30) as res:
+        return json.loads(res.read().decode("utf-8"))
+
+
+def process_otps() -> None:
+    """마이페이지 인증번호 문자를 보낸다 (보낸 뒤 서버가 원문을 지운다)"""
+    pending = get_json("/api/mypage/worker").get("pending", [])
+    sent: list[str] = []
+    for o in pending:
+        text = sms_text("otp", o.get("lang", "")).replace("{code}", str(o["code"]))
+        err = send_sms(re.sub(r"\D", "", o["phone"]), text, "[케이텔레콤] 인증번호")
+        print(f"[{now()}] 마이페이지 인증번호 문자 " + ("전송" if not err else f"실패 ({err})"))
+        if not err:
+            sent.append(o["id"])
+    if sent:
+        post_json("/api/mypage/worker", {"sent": sent})
+
+
+MEMBER_URL = "https://partner.freet.co.kr/view/member/memberList.jsp"
+
+
+def sync_members(page) -> None:
+    """판매점 '가입자현황'을 읽어 마이페이지에 보여줄 가입 내용을 올린다. 읽기만 한다. 열 이름으로 찾고, 못 찾으면 건너뛴다."""
+    page.goto(MEMBER_URL, wait_until="domcontentloaded")
+    page.wait_for_timeout(1500)
+    table = page.evaluate(
+        """() => {
+          const t = [...document.querySelectorAll("table")].find(t => [...t.querySelectorAll("th")].some(th => /가입번호|휴대폰|연락/.test(th.innerText)));
+          if (!t) return null;
+          const heads = [...t.querySelectorAll("th")].map(th => th.innerText.trim().replace(/\\s+/g, " "));
+          const rows = [...t.querySelectorAll("tr")].map(tr => [...tr.children].map(td => td.innerText.trim().replace(/\\s+/g, " "))).filter(c => c.length === heads.length && /\\d{9,}/.test(c.join(" ")));
+          return { heads, rows };
+        }"""
+    )
+    if not table or not table["rows"]:
+        return
+    heads = table["heads"]
+
+    def col(*words: str) -> int:
+        for i, h in enumerate(heads):
+            if any(w in h for w in words):
+                return i
+        return -1
+
+    c = {k: col(*w) for k, w in {"phone": ("가입번호", "휴대폰", "연락"), "kind": ("구분", "유형"), "carrier": ("통신사", "망"), "plan": ("요금제", "상품"), "openedAt": ("개통일",), "status": ("상태",), "cancelledAt": ("해지일",)}.items()}
+    if c["phone"] < 0:
+        print(f"  (가입자현황 열 이름을 찾지 못해 건너뜁니다: {heads})")
+        return
+    members = []
+    for cells in table["rows"]:
+        g = lambda k: cells[c[k]] if c[k] >= 0 else ""
+        phone = re.sub(r"\D", "", g("phone"))
+        if re.fullmatch(r"010\d{8}", phone):
+            members.append({"phone": phone, "kind": g("kind"), "carrier": g("carrier"), "plan": g("plan"), "openedAt": g("openedAt"), "status": g("status"), "cancelledAt": g("cancelledAt")})
+    if members:
+        for i in range(0, len(members), 100):
+            post_json("/api/mypage/worker", {"members": members[i : i + 100]})
+        print(f"[{now()}] 가입자현황 {len(members)}건을 마이페이지용으로 올렸습니다.")
+
+
 def sync_progress(page) -> None:
     """접수현황(신청·승인·유심 발송)과 개통 현황을 차례로 읽고, 문자 알림을 신청한 고객에게 단계 문자를 보낸다"""
     optins = get_optins()
     sync_applications(page, optins)
     sync_selfopen(page, optins)
+    sync_members(page)
 
 
 def auto_main() -> None:
     if not SECRET:
         sys.exit(".env 에 RECHARGE_WORKER_SECRET 이 비어 있어요 (.env.example 참고)")
-    print("자동 모드: 30초마다 새 충전 요청을 확인해 처리합니다. 끄려면 이 창을 닫거나 Ctrl+C 를 누르세요.")
+    print("자동 모드: 30초마다 새 충전 요청을, 5초마다 마이페이지 인증번호를 확인해 처리합니다. 끄려면 이 창을 닫거나 Ctrl+C 를 누르세요.")
     with sync_playwright() as p:
         ctx = p.chromium.launch_persistent_context(str(PROFILE_DIR), headless=False)
         page = ctx.pages[0] if ctx.pages else ctx.new_page()
         page.set_default_timeout(20000)
         errors = 0
         last_sync = 0.0
+        last_charge = 0.0
         open_charge_page(page, DATA_URL)  # 로그인이 안 되어 있으면 여기서 사장님이 로그인할 때까지 기다린다
         try:
             while True:
                 try:
-                    for r in api("GET").get("rows", []):
-                        handle_auto(page, ctx, r)
+                    try:
+                        process_otps()
+                    except Exception as e:
+                        print(f"[{now()}] 인증번호 처리 오류: {type(e).__name__}")
+                    if time.time() - last_charge >= 30:
+                        last_charge = time.time()
+                        for r in api("GET").get("rows", []):
+                            handle_auto(page, ctx, r)
                     if time.time() - last_sync > 600:  # 10분마다 셀프개통 현황을 가져온다
                         last_sync = time.time()
                         try:
@@ -398,7 +468,7 @@ def auto_main() -> None:
                     if errors >= 5:
                         print("오류가 계속되어 멈춥니다.")
                         return
-                time.sleep(30)
+                time.sleep(5)
         except KeyboardInterrupt:
             print("\n종료합니다.")
         finally:

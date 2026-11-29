@@ -67,6 +67,7 @@ export const UTILITY_LINKS: MenuLink[] = [
   { label: '가입 방법', href: '/plans/apply' },
   { label: 'eSIM', href: '/plans/esim' },
   { label: '신청/배송조회', href: '/order-status' },
+  { label: '내 가입 정보', href: '/mypage' },
 ];
 
 export const FOOTER_LINKS: MenuLink[] = [
