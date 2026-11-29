@@ -2,6 +2,7 @@ import 'server-only';
 import { langFromGoogle } from '@/lib/freet';
 import { HELP_RUNTIME, helpConfig, helpTexts } from '@/lib/freetHelp';
 import { translateTexts } from '@/lib/server/translate';
+import { dictionaryOf } from '@/lib/dictionaries';
 import type { Lang } from '@/lib/langs';
 
 /**
@@ -109,6 +110,9 @@ async function injectHelp(html: string, req: Request, path: string, tl: string |
   if (!lang) return html;
   try {
     const map = await Promise.race([translateTexts(helpTexts(path), lang), new Promise<Record<string, string>>((_, rej) => setTimeout(() => rej(new Error('slow')), 9000))]);
+    // translateTexts 는 사이트 사전에 있는 글을 건너뛰므로(화면의 t() 가 처리), 중계에서는 사전에서 직접 채운다
+    const dict = dictionaryOf(lang);
+    for (const s of helpTexts(path)) if (!map[s] && dict[s]) map[s] = dict[s];
     const cfg = JSON.stringify(helpConfig(path, map, lang === 'ur')).replace(/</g, '\\u003c');
     return html.replace(/<\/body>/i, `<script>window.__ftHelp=${cfg};</script><script>${HELP_RUNTIME}</script></body>`);
   } catch {

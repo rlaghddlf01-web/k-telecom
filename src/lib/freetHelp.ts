@@ -54,7 +54,8 @@ export function helpConfig(path: string, map: Record<string, string>, rtl: boole
     rtl,
     title: tr(HELP_TITLE),
     bubbles: HELP_BUBBLES.filter((b) => path.startsWith(b.path)).map((b) => ({ sel: b.sel, up: b.up ?? 0, where: b.where ?? 'afterend', text: tr(b.text) })),
-    glossary: HELP_GLOSSARY.map((g) => ({ term: tr(g.term) === g.term ? g.term : `${tr(g.term)} (${g.term})`, note: tr(g.note) })),
+    // 고객 언어로 번역된 말만 보여 준다 (화면이 이미 그 나라 말이라 한글을 붙이지 않는다)
+    glossary: HELP_GLOSSARY.map((g) => ({ term: tr(g.term), note: tr(g.note) })),
   };
 }
 
