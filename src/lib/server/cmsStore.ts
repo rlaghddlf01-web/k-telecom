@@ -166,6 +166,28 @@ export async function deleteRow(resource: Resource, id: string): Promise<boolean
   return true;
 }
 
+/** 여러 항목을 한꺼번에 지운다 (100개씩 묶어서). 지운 개수를 돌려준다 */
+export async function deleteRows(resource: Resource, ids: string[]): Promise<number> {
+  const mode = storeMode();
+  if (mode === 'none') throw new StoreUnavailableError();
+  if (ids.length === 0) return 0;
+  if (mode === 'supabase') {
+    let removed = 0;
+    for (let i = 0; i < ids.length; i += 100) {
+      const { data, error } = await getSupabaseAdmin().from(TABLES[resource]).delete().in('id', ids.slice(i, i + 100)).select('id');
+      if (error) throw error;
+      removed += data?.length ?? 0;
+    }
+    clearReadCache();
+    return removed;
+  }
+  const drop = new Set(ids);
+  const list = memory()[resource];
+  const before = list.length;
+  memory()[resource] = list.filter((r) => !drop.has(String(r.id)));
+  return before - memory()[resource].length;
+}
+
 export async function getSetting(key: string): Promise<unknown | null> {
   const mode = storeMode();
   if (mode === 'supabase') {

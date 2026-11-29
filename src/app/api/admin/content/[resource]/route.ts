@@ -4,6 +4,7 @@ import { isAdminRequest } from '@/lib/server/adminAuth';
 import {
   StoreUnavailableError,
   deleteRow,
+  deleteRows,
   insertRows,
   listRows,
   storeMode,
@@ -153,9 +154,9 @@ export async function POST(req: NextRequest, ctx: Ctx) {
     if (body.action === 'replace') {
       const old = await listRows(resource, { fresh: true });
       const count = await insertRows(resource, seedRows(resource));
-      for (const row of old) await deleteRow(resource, String(row.id));
+      const removed = await deleteRows(resource, old.map((row) => String(row.id)));
       refreshSite();
-      return json({ success: true, count, removed: old.length });
+      return json({ success: true, count, removed });
     }
 
     const checked = sanitize(resource, body.item ?? body);
