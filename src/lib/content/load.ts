@@ -367,5 +367,7 @@ export const getSiteSettings = cache(async (): Promise<SiteSettings> => {
   if (footer.company.phone.replace(/\D/g, '') === '01048858575') {
     footer = { ...footer, company: { ...footer.company, phone: COMPANY.phone } };
   }
+  // 사업자 정보(상호·대표·주소·이메일·사업자등록번호·통신판매업 신고번호)는 법적으로 맞아야 해서 항상 site.ts 의 값을 쓴다
+  footer = { ...footer, company: { ...footer.company, name: COMPANY.name, ceo: COMPANY.ceo, address: COMPANY.address, email: COMPANY.email, bizNumber: COMPANY.bizNumber, salesNumber: COMPANY.salesNumber } };
   return { header, footer };
 });

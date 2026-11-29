@@ -2,12 +2,14 @@ import type { LucideIcon } from 'lucide-react';
 import { Smartphone, CardSim, Wifi, Tv, Globe2, Truck } from 'lucide-react';
 
 export const COMPANY = {
-  name: 'K-Telecom(케이텔레콤)',
+  name: '더윤컴퍼니 (K-Telecom 케이텔레콤)',
   brand: 'KTRS',
   ceo: '김홍일',
   phone: '070-5236-9982',
-  email: 'zkfnrh01@naver.com',
-  address: '경기도 남양주시 부평로 48번길 140, 107-1102',
+  email: 'zkfnth01@naver.com',
+  address: '경기도 남양주시 진접읍 부평로48번길 140, 107-1102',
+  bizNumber: '105-12-78126',
+  salesNumber: '제 2023-진접오남-0680 호',
 };
 
 /** AI 전화 상담 번호 (voice-agent 가 받는 070 번호). 공식 매니저 창에 보여 준다 */
