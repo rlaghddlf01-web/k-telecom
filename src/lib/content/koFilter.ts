@@ -6,7 +6,7 @@ import { DEFAULT_LANG } from '@/lib/langs';
 import type { Block } from '@/lib/pages';
 import type { Banner } from '@/lib/content/types';
 
-const FOREIGN_ONLY = /(국제통화|어떤 언어를 지원|국적|모국어 선택|외국인도 셀프개통|번역 기능을 켠|한국 휴대폰이 아직 없|한국 휴대폰 번호가 없)/;
+const FOREIGN_ONLY = /(국제통화|어떤 언어를 지원|국적|모국어 선택|외국인도 셀프개통|번역 기능을 켠|한국 휴대폰이 아직 없|한국 휴대폰 번호가 없|토스 인증서는 어떻게|번역을 선택|외국인등록증 촬영)/;
 
 /** 한국어 화면에서 숨겨야 하는 문구인지 */
 export function hiddenForKorean(...texts: string[]): boolean {
