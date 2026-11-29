@@ -8,6 +8,7 @@ import { won } from '@/lib/plans';
 import { planNote, planText } from '@/lib/planText';
 import { getPlan, getPlans } from '@/lib/content/load';
 import { t, withLang } from '@/lib/i18n';
+import { primeTranslations } from '@/lib/server/prime';
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -28,6 +29,7 @@ async function PlanDetailPage({ params }: Props) {
   const { id } = await params;
   const plan = await getPlan(id);
   if (!plan) notFound();
+  await primeTranslations(['충전하기']);
 
   const rows: [string, string][] = [
     ['통신망', plan.network],
@@ -79,10 +81,10 @@ async function PlanDetailPage({ params }: Props) {
           <p className="mt-1 text-3xl font-black text-brand">{won(plan.promoPrice, t)}</p>
           <p className="mt-1 text-xs text-slate-400 line-through">{won(plan.price, t)}</p>
           <Link
-            href={`/plans/apply?plan=${plan.id}`}
+            href={plan.billing === 'prepaid' ? '/support/recharge' : `/plans/apply?plan=${plan.id}`}
             className="mt-6 block rounded-full bg-brand py-3.5 text-center text-sm font-bold text-white transition-colors hover:bg-brand-dark"
           >
-            {t('가입하기')}
+            {plan.billing === 'prepaid' ? t('충전하기') : t('가입하기')}
           </Link>
           <Link
             href="/support/inquiry"

@@ -55,11 +55,12 @@ export default function PlanCard({ plan }: { plan: Plan }) {
           >
             {t('자세히')}
           </Link>
+          {/* 선불 요금제는 이미 가입한 번호에 충전하는 것이라 가입 화면이 아니라 충전 요청으로 보낸다 */}
           <Link
-            href={`/plans/apply?plan=${plan.id}`}
+            href={plan.billing === 'prepaid' ? '/support/recharge' : `/plans/apply?plan=${plan.id}`}
             className="rounded-full bg-brand py-2.5 text-center text-xs font-bold text-white transition-colors hover:bg-brand-dark"
           >
-            {t('가입하기')}
+            {plan.billing === 'prepaid' ? t('충전하기') : t('가입하기')}
           </Link>
         </div>
       </div>
