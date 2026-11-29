@@ -13,6 +13,7 @@ import os
 import re
 import sys
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -39,6 +40,37 @@ def api(method: str, payload: dict | None = None) -> dict:
     )
     with urllib.request.urlopen(req, timeout=20) as res:
         return json.loads(res.read().decode("utf-8"))
+
+
+SMS_TITLE = "[케이텔레콤] 충전 안내"
+SMS_NOT_MEMBER = (
+    "[케이텔레콤] 요청하신 선불 충전을 처리하지 못했습니다. 입력하신 번호는 프리티 가입 번호가 아닙니다. 번호를 확인하신 뒤 다시 접수해 주세요.\n\n"
+    "[K-Telecom] We could not process your prepaid top-up. The number you entered is not a Freet subscriber number. Please check the number and submit again."
+)
+
+
+def send_sms(phone: str, text: str, title: str) -> str:
+    """한국AI통신 문자 발송. 성공하면 빈 글자를, 실패하면 이유를 돌려준다.
+    한국AI통신은 해외 IP 요청을 막기 때문에 사이트(Vercel)가 아니라 한국에 있는 이 PC 에서 보낸다."""
+    key = os.environ.get("CLAWOPS_API_KEY", "")
+    account = os.environ.get("CLAWOPS_ACCOUNT_ID", "")
+    sender = os.environ.get("CLAWOPS_SMS_FROM", "").replace("-", "")
+    if not (key and account and sender):
+        return "CLAWOPS_API_KEY / CLAWOPS_ACCOUNT_ID / CLAWOPS_SMS_FROM 이 .env 에 없습니다"
+    body = {"To": phone, "From": sender, "Body": text, "Type": "lms", "Subject": title}
+    req = urllib.request.Request(
+        f"https://api.koreaaitel.com/v1/accounts/{account}/messages",
+        data=json.dumps(body).encode("utf-8"),
+        method="POST",
+        headers={"content-type": "application/json", "Authorization": f"Bearer {key}"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=20):
+            return ""
+    except urllib.error.HTTPError as e:
+        return f"HTTP {e.code} {e.read().decode('utf-8', 'replace')[:150]}"
+    except Exception as e:
+        return f"{type(e).__name__}: {e}"
 
 
 def safe_click(page, name: str) -> None:
@@ -139,8 +171,9 @@ def handle_auto(page, ctx, r: dict) -> None:
     info, product = lookup(page, r["phone"], DATA_URL)
     print(f"  고객정보: {info or '(비어 있음)'} / 데이터상품: {product or '(비어 있음)'}")
     if any(w in info for w in NON_MEMBER_WORDS):
-        res = api("POST", {"id": r["id"], "status": "cancelled", "notify": True})
-        print("  → 프리티 가입자가 아님: 처리 불가로 기록하고 안내 문자를 " + ("보냈습니다." if res.get("notified") else f"보내지 못했습니다 ({res.get('notifyError')})."))
+        api("POST", {"id": r["id"], "status": "cancelled"})
+        err = send_sms(r["phone"], SMS_NOT_MEMBER, SMS_TITLE)
+        print("  → 프리티 가입자가 아님: 처리 불가로 기록하고 안내 문자를 " + ("보냈습니다." if not err else f"보내지 못했습니다 ({err})."))
         return
     if not info or info.startswith("(") or not product:
         print("  → 가입자 정보가 분명하지 않아 전송하지 않았습니다. '처리 중'으로 표시합니다. 화면을 직접 확인해 주세요.")
@@ -218,10 +251,11 @@ def main() -> None:
                     break
                 if a == "x":
                     sms = ask(f"{r['phone']} 고객에게 '프리티 가입 번호가 아닙니다' 문자를 보낼까요? [y] 보냄  [n] 문자 없이 : ") == "y"
-                    res = api("POST", {"id": r["id"], "status": "cancelled", "notify": sms})
+                    api("POST", {"id": r["id"], "status": "cancelled"})
                     print("처리 불가로 기록했습니다.")
                     if sms:
-                        print("안내 문자를 보냈습니다." if res.get("notified") else f"문자는 보내지 못했습니다 ({res.get('notifyError')}). 관리자 화면에서 직접 안내해 주세요.")
+                        err = send_sms(r["phone"], SMS_NOT_MEMBER, SMS_TITLE)
+                        print("안내 문자를 보냈습니다." if not err else f"문자는 보내지 못했습니다 ({err}). 직접 안내해 주세요.")
                     break
                 if a == "s":
                     break

@@ -60,33 +60,6 @@ export default function RechargePanel({ onUnauthorized, onChanged }: { onUnautho
     }
   }
 
-  /** 처리 불가로 바꾸고, 고객에게 "프리티 가입 번호가 아님" 문자를 보낸다 */
-  async function cancelAndNotify(id: string) {
-    if (!window.confirm('이 고객에게 "프리티 가입 번호가 아닙니다" 문자를 보내고 처리 불가로 기록할까요?')) return;
-    setBusy(id);
-    try {
-      const res = await fetch('/api/admin/recharge-notify', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id }),
-      });
-      if (!res.ok) {
-        const d = await res.json().catch(() => ({}));
-        window.alert(`문자를 보내지 못했습니다 (${d.error ?? res.status}). 처리 불가로 바꾸지 않았습니다.`);
-        return;
-      }
-      await fetch('/api/admin/submissions', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ kind: 'inquiry', id, status: 'cancelled' }),
-      });
-    } finally {
-      setBusy('');
-      load();
-      onChanged();
-    }
-  }
-
   async function copy(phone: string) {
     try {
       await navigator.clipboard.writeText(phone);
@@ -129,11 +102,8 @@ export default function RechargePanel({ onUnauthorized, onChanged }: { onUnautho
                     처리 중으로
                   </button>
                 )}
-                <button disabled={busy === r.id} onClick={() => cancelAndNotify(r.id)} className="rounded-full border border-rose-300 px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-50 disabled:opacity-50">
-                  가입자 아님 + 안내 문자 보내기
-                </button>
                 <button disabled={busy === r.id} onClick={() => mark(r.id, 'cancelled')} className="rounded-full border border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-50">
-                  처리 불가(문자 없이)
+                  처리 불가(가입자 아님 등)
                 </button>
                 <button disabled={busy === r.id} onClick={() => mark(r.id, 'done')} className="flex items-center gap-1 rounded-full bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50">
                   <Check className="h-3.5 w-3.5" /> 문자 전송 완료
