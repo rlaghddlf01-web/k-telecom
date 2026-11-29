@@ -13,6 +13,9 @@ export const FREET_SELF_URL = `https://agent.freet.co.kr/self/custSel?usimType=U
 /** 우리 언어 코드 → 구글 번역 언어 코드 (한국어는 번역하지 않는다) */
 const GOOGLE_LANG: Partial<Record<Lang, string>> = { en: 'en', ja: 'ja', ru: 'ru', vi: 'vi', zh: 'zh-CN', th: 'th', uz: 'uz', km: 'km', ne: 'ne', my: 'my', si: 'si', mn: 'mn', bn: 'bn', kk: 'kk', ur: 'ur', tl: 'tl', id: 'id' };
 
+/** 구글 번역 언어 코드 → 우리 언어 코드 (중계가 고객 언어를 알아낼 때 쓴다) */
+export const langFromGoogle = (code: string): Lang | undefined => (Object.entries(GOOGLE_LANG).find(([, g]) => g === code)?.[0] as Lang | undefined);
+
 /**
  * "셀프개통 시작하기" 버튼이 여는 주소.
  * 중계 주소(NEXT_PUBLIC_FREET_RELAY_HOST)가 설정되어 있으면 그 주소로 열어 고객 언어로 번역해 보여 주고,

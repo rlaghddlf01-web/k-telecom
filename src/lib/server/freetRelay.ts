@@ -1,4 +1,8 @@
 import 'server-only';
+import { langFromGoogle } from '@/lib/freet';
+import { HELP_RUNTIME, helpConfig, helpTexts } from '@/lib/freetHelp';
+import { translateTexts } from '@/lib/server/translate';
+import type { Lang } from '@/lib/langs';
 
 /**
  * 프리티 셀프개통 화면 중계 (freet-proxy/server.js 를 사이트에 올릴 수 있게 옮긴 것).
@@ -92,7 +96,27 @@ function ftGoogleInit() { new google.translate.TranslateElement({ pageLanguage: 
     .replace(/<body([^>]*)>/i, `<body$1><div id="ft_gt" style="display:none"></div>`);
 }
 
-const FORWARD_HEADERS = ['accept', 'accept-language', 'content-type', 'user-agent', 'x-requested-with', 'authorization', 'cache-control'];
+/** 고객 언어: 주소의 tl 값, 없으면 구글 번역 쿠키(googtrans=/ko/vi) */
+function customerLang(req: Request, tl: string | null): Lang | undefined {
+  const fromCookie = /(?:^|;\s*)googtrans=\/ko\/([a-zA-Z-]+)/.exec(req.headers.get('cookie') ?? '')?.[1];
+  const lang = langFromGoogle(tl || fromCookie || '');
+  return lang && lang !== 'ko' ? lang : undefined;
+}
+
+/** 화면에 도움말(말풍선, 용어 풀이)을 고객 언어로 얹는다. 번역이 늦으면 도움말 없이 보여 준다 */
+async function injectHelp(html: string, req: Request, path: string, tl: string | null): Promise<string> {
+  const lang = customerLang(req, tl);
+  if (!lang) return html;
+  try {
+    const map = await Promise.race([translateTexts(helpTexts(path), lang), new Promise<Record<string, string>>((_, rej) => setTimeout(() => rej(new Error('slow')), 9000))]);
+    const cfg = JSON.stringify(helpConfig(path, map, lang === 'ur')).replace(/</g, '\\u003c');
+    return html.replace(/<\/body>/i, `<script>window.__ftHelp=${cfg};</script><script>${HELP_RUNTIME}</script></body>`);
+  } catch {
+    return html;
+  }
+}
+
+const FORWARD_HEADERS =['accept', 'accept-language', 'content-type', 'user-agent', 'x-requested-with', 'authorization', 'cache-control'];
 
 export async function relayFreet(req: Request, pathParts: string[]): Promise<Response> {
   const host = relayHost();
@@ -158,6 +182,9 @@ export async function relayFreet(req: Request, pathParts: string[]): Promise<Res
     return new Response(upstream.body, { status: upstream.status, headers: out });
   }
   let body = rewrite(await upstream.text(), host);
-  if (/text\/html/.test(type)) body = injectTranslate(body);
+  if (/text\/html/.test(type)) {
+    body = injectTranslate(body);
+    body = await injectHelp(body, req, rawPath, incoming.searchParams.get('tl'));
+  }
   return new Response(body, { status: upstream.status, headers: out });
 }
