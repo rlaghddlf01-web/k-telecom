@@ -11,6 +11,7 @@ import HomeManager from '@/components/admin/HomeManager';
 import ChatManager from '@/components/admin/ChatManager';
 import UrgentPanel from '@/components/admin/UrgentPanel';
 import RechargePanel from '@/components/admin/RechargePanel';
+import SelfOpenPanel from '@/components/admin/SelfOpenPanel';
 
 import { EVENT_UI, FAQ_UI, NOTICE_UI, PLAN_UI } from '@/lib/content/schema';
 
@@ -285,6 +286,7 @@ function Dashboard({ devBypass, onLogout }: { devBypass: boolean; onLogout: () =
 
         <UrgentPanel onUnauthorized={handleUnauthorized} onChanged={loadCounts} />
         <RechargePanel onUnauthorized={handleUnauthorized} onChanged={loadCounts} />
+        <SelfOpenPanel onUnauthorized={handleUnauthorized} />
 
         {tab === 'summary' && <Summary counts={counts} onRefresh={loadCounts} onOpen={setTab} />}
         {(tab === 'application' || tab === 'inquiry' || tab === 'partnership') && (

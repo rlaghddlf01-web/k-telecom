@@ -189,6 +189,76 @@ def handle_auto(page, ctx, r: dict) -> None:
         api("POST", {"id": r["id"], "status": "contacted"})
 
 
+SELFOPEN_URL = "https://partner.freet.co.kr/view/join/selfOpenList.jsp"
+SMS_OPENED_TITLE = "[케이텔레콤] 개통 안내"
+
+
+def post_json(path: str, payload: dict) -> dict:
+    req = urllib.request.Request(
+        f"{SITE_URL}{path}",
+        data=json.dumps(payload).encode("utf-8"),
+        method="POST",
+        headers={"content-type": "application/json", "x-worker-secret": SECRET},
+    )
+    with urllib.request.urlopen(req, timeout=30) as res:
+        return json.loads(res.read().decode("utf-8"))
+
+
+EXTRACT_SELFOPEN_JS = """() => {
+  const t = [...document.querySelectorAll('table')].find(t => [...t.querySelectorAll('th')].some(th => th.innerText.includes('접수번호')));
+  if (!t) return null;
+  return [...t.querySelectorAll('tr')].map(tr => [...tr.children].map(td => td.innerText.trim().replace(/\\s+/g, ' '))).filter(c => c.length >= 11 && /^\\d+$/.test(c[0]));
+}"""
+
+
+def sync_selfopen(page) -> None:
+    """판매점 '온라인 셀프개통 현황'(최근 7일)을 읽어 새 개통 건을 사이트에 올리고, 새 건의 고객에게 개통 안내 문자를 보낸다.
+    읽기만 하고 판매점 화면의 어떤 것도 바꾸지 않는다."""
+    page.goto(SELFOPEN_URL, wait_until="domcontentloaded")
+    if page.locator("select[name=start_year]").count() == 0:
+        print(f"[{time.strftime('%H:%M:%S')}] 셀프개통 현황: 로그인이 풀려 있어 건너뜁니다.")
+        return
+    start = time.localtime(time.time() - 7 * 86400)
+    page.select_option("select[name=start_year]", str(start.tm_year))
+    page.select_option("select[name=start_mon]", f"{start.tm_mon:02d}")
+    page.select_option("select[name=start_day]", f"{start.tm_mday:02d}")
+    page.locator("input[name=sbm]").click()
+    page.wait_for_load_state("domcontentloaded")
+    page.wait_for_timeout(2000)
+    table = page.evaluate(EXTRACT_SELFOPEN_JS)
+    if table is None:
+        print(f"[{time.strftime('%H:%M:%S')}] 셀프개통 현황: 표를 찾지 못했습니다.")
+        return
+    keys = ["no", "orderNo", "carrier", "billing", "type", "name", "simType", "plan", "contact", "number", "openedAt"]
+    rows = [dict(zip(keys, cells[:11])) for cells in table]
+    if not rows:
+        return
+    created = set(post_json("/api/selfopen/worker", {"rows": rows}).get("created", []))
+    if not created:
+        return
+    results: dict[str, str] = {}
+    for r in rows:
+        if r["orderNo"] not in created:
+            continue
+        contact = re.sub(r"\D", "", r["contact"])
+        number = re.sub(r"\D", "", r["number"])
+        shown = f"{number[:3]}-{number[3:7]}-{number[7:]}" if len(number) == 11 else r["number"]
+        print(f"[{time.strftime('%H:%M:%S')}] 새 셀프개통: 접수번호 {r['orderNo']} · {r['carrier']} · {r['plan']}")
+        if not re.fullmatch(r"01\d{8,9}", contact):
+            results[r["orderNo"]] = "연락처없음"
+            print("  → 연락처가 없어 안내 문자를 보내지 않았습니다.")
+            continue
+        text = (
+            f"[케이텔레콤] 프리티 개통이 완료되었습니다. 개통 번호: {shown}. 궁금한 점은 사이트 채팅 상담이나 070-5236-9982로 문의해 주세요.\n\n"
+            f"[K-Telecom] Your Freet line has been activated. Number: {shown}. For questions, use the chat on our site or call 070-5236-9982."
+        )
+        err = send_sms(contact, text, SMS_OPENED_TITLE)
+        results[r["orderNo"]] = "ok" if not err else err[:60]
+        print("  → 개통 안내 문자를 " + ("보냈습니다." if not err else f"보내지 못했습니다 ({err})."))
+    if results:
+        post_json("/api/selfopen/worker", {"sms": results})
+
+
 def auto_main() -> None:
     if not SECRET:
         sys.exit(".env 에 RECHARGE_WORKER_SECRET 이 비어 있어요 (.env.example 참고)")
@@ -198,11 +268,19 @@ def auto_main() -> None:
         page = ctx.pages[0] if ctx.pages else ctx.new_page()
         page.set_default_timeout(20000)
         errors = 0
+        last_sync = 0.0
+        open_charge_page(page, DATA_URL)  # 로그인이 안 되어 있으면 여기서 사장님이 로그인할 때까지 기다린다
         try:
             while True:
                 try:
                     for r in api("GET").get("rows", []):
                         handle_auto(page, ctx, r)
+                    if time.time() - last_sync > 600:  # 10분마다 셀프개통 현황을 가져온다
+                        last_sync = time.time()
+                        try:
+                            sync_selfopen(page)
+                        except Exception as e:
+                            print(f"[{time.strftime('%H:%M:%S')}] 셀프개통 현황 가져오기 오류: {type(e).__name__}: {str(e).splitlines()[0] if str(e) else ''}")
                     errors = 0
                 except Exception as e:
                     errors += 1

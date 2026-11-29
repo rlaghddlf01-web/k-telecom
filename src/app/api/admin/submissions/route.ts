@@ -12,6 +12,7 @@ import {
 } from '@/lib/server/submissions';
 import { URGENT_PREFIX } from '@/lib/server/urgent';
 import { RECHARGE_PREFIX } from '@/lib/recharge';
+import { SELFOPEN_PREFIX } from '@/lib/selfopen';
 
 
 const KINDS: SubmissionKind[] = ['application', 'inquiry', 'partnership'];
@@ -29,7 +30,7 @@ export async function GET(req: NextRequest) {
 
   // 저장소 연결 여부와 관계없이 잘못된 요청은 먼저 거른다
   const params = req.nextUrl.searchParams;
-  if (!params.get('summary') && !params.get('planCounts') && !params.get('urgent') && !params.get('recharge') && !isKind(params.get('kind'))) {
+  if (!params.get('summary') && !params.get('planCounts') && !params.get('urgent') && !params.get('recharge') && !params.get('selfopen') && !isKind(params.get('kind'))) {
     return NextResponse.json({ error: 'Bad kind' }, { status: 400 });
   }
   const statusParam = params.get('status');
@@ -83,6 +84,22 @@ export async function GET(req: NextRequest) {
         .in('status', ['new', 'contacted'])
         .order('created_at', { ascending: true })
         .limit(50);
+      if (error) throw error;
+      return NextResponse.json({ rows: data ?? [] });
+    } catch {
+      return serverError();
+    }
+  }
+  // 프리티 셀프개통 내역: 충전 도우미가 판매점 화면에서 가져온 "[셀프개통:…]" 건 (최근 30건)
+  if (params.get('selfopen')) {
+    if (!isSupabaseConfigured()) return NextResponse.json({ rows: [] });
+    try {
+      const { data, error } = await getSupabaseAdmin()
+        .from(TABLES.inquiry)
+        .select('id, created_at, name, phone, message, memo')
+        .like('message', `${SELFOPEN_PREFIX}%`)
+        .order('created_at', { ascending: false })
+        .limit(30);
       if (error) throw error;
       return NextResponse.json({ rows: data ?? [] });
     } catch {
