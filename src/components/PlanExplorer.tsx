@@ -58,12 +58,15 @@ export default function PlanExplorer({ plans, initialBilling = 'all' }: { plans:
   const [maxPrice, setMaxPrice] = useState(0);
   const [finderOpen, setFinderOpen] = useState(false);
   const [page, setPage] = useState(1);
+  const [prepaidType, setPrepaidType] = useState<'data' | 'voice'>('data');
 
   const list = useMemo(() => {
     const filtered = plans.filter(
       (p) =>
         (network === 'all' || p.network === network) &&
         (billing === 'all' || (p.billing ?? 'post') === billing) &&
+        // 선불을 볼 때는 데이터 선불과 음성 선불을 나눠 보여 준다 (이름에 '데이터'가 없으면 음성형)
+        (billing !== 'prepaid' || /데이터/.test(p.name) === (prepaidType === 'data')) &&
         p.dataGB >= dataNeed &&
         (!intl || p.features.some((f) => /국제(통화|전화)/.test(f))) &&
         (maxPrice === 0 || p.promoPrice <= maxPrice),
@@ -75,7 +78,7 @@ export default function PlanExplorer({ plans, initialBilling = 'all' }: { plans:
     if (sort === 'dataDesc') sorted.sort((a, b) => b.dataGB - a.dataGB);
     // 어떤 정렬이든 후불 요금제가 항상 먼저, 선불 요금제는 그 뒤에 (같은 묶음 안에서는 고른 정렬 그대로)
     return [...sorted.filter((p) => (p.billing ?? 'post') === 'post'), ...sorted.filter((p) => (p.billing ?? 'post') !== 'post')];
-  }, [plans, network, billing, sort, dataNeed, intl, maxPrice]);
+  }, [plans, network, billing, prepaidType, sort, dataNeed, intl, maxPrice]);
 
   const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
   const current = Math.min(page, pages);
@@ -183,12 +186,35 @@ export default function PlanExplorer({ plans, initialBilling = 'all' }: { plans:
       </div>
 
       {billing === 'prepaid' && (
-        <p className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-soft px-5 py-4 text-sm font-semibold text-slate-600">
-          <span>{t('선불 요금제는 충전해서 쓰는 방식입니다.')}</span>
-          <Link href="/support/recharge" className="rounded-full bg-brand px-5 py-2 text-xs font-bold text-white hover:bg-brand-dark">{t('충전 요청하기')}</Link>
-        </p>
+        <>
+          <div role="tablist" className="mt-5 grid grid-cols-2 gap-2 rounded-2xl bg-soft p-1.5">
+            {([['data', '데이터 선불'], ['voice', '음성 선불']] as const).map(([k, label]) => (
+              <button
+                key={k}
+                role="tab"
+                aria-selected={prepaidType === k}
+                onClick={() => change(setPrepaidType)(k)}
+                className={`rounded-xl py-3 text-sm font-black transition-colors ${prepaidType === k ? 'bg-white text-brand shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+              >
+                {t(label)}
+              </button>
+            ))}
+          </div>
+          <p className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-soft px-5 py-4 text-sm font-semibold text-slate-600">
+            <span>{t('선불 요금제는 충전해서 쓰는 방식입니다.')}</span>
+            <Link href="/support/recharge" className="rounded-full bg-brand px-5 py-2 text-xs font-bold text-white hover:bg-brand-dark">{t('충전 요청하기')}</Link>
+          </p>
+        </>
       )}
-      {shown.length === 0 ? (        <p className="py-20 text-center text-sm text-slate-400">{t('조건에 맞는 요금제가 없습니다.')}</p>
+      {shown.length === 0 && billing === 'prepaid' && prepaidType === 'voice' ? (
+        <div className="mt-5 rounded-2xl border border-black/10 bg-white p-6">
+          <h3 className="text-base font-black">{t('음성 선불')}</h3>
+          <p className="mt-2 text-sm text-slate-600">{t('음성 선불은 충전한 금액(잔액)만큼 통화·문자를 쓰는 방식입니다. 음성 잔액은 5천 원부터 5만 원까지 충전 요청할 수 있습니다.')}</p>
+          <p className="mt-1 text-xs text-slate-500">{t('개통 조건과 통화·문자 요금은 채팅으로 문의해 주세요.')}</p>
+          <Link href="/support/recharge" className="mt-4 inline-block rounded-full bg-brand px-5 py-2.5 text-xs font-bold text-white hover:bg-brand-dark">{t('충전 요청하기')}</Link>
+        </div>
+      ) : shown.length === 0 ? (
+        <p className="py-20 text-center text-sm text-slate-400">{t('조건에 맞는 요금제가 없습니다.')}</p>
       ) : (
         <ul className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {shown.map((p) => (
