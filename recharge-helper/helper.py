@@ -482,6 +482,9 @@ def auto_main() -> None:
                             sync_progress(page)
                         except Exception as e:
                             print(f"[{time.strftime('%H:%M:%S')}] 셀프개통 현황 가져오기 오류: {type(e).__name__}: {str(e).splitlines()[0] if str(e) else ''}")
+                            if "has been closed" in str(e):
+                                print("브라우저 창이 닫혔습니다. 종료합니다 (자동 재시작이 새로 켭니다).")
+                                return
                     errors = 0
                 except Exception as e:
                     errors += 1
