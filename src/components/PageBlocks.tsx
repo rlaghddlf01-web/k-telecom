@@ -84,6 +84,14 @@ function BlockView({ block }: { block: Block }) {
                     <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand text-sm font-black text-white">{i + 1}</span>
                     <h3 className="mt-3 text-base font-extrabold">{t(s.title)}</h3>
                     <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{t(s.desc)}</p>
+                    {s.prep && <p className="mt-3 rounded-lg bg-soft px-3 py-2 text-xs font-semibold leading-relaxed text-slate-700">{t(s.prep)}</p>}
+                    {s.links?.length ? (
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        {s.links.map((l) => (
+                          <Link key={l.label} href={ctaHref(l.href)} className="rounded-full bg-brand px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-brand-dark">{t(l.label)}</Link>
+                        ))}
+                      </div>
+                    ) : null}
                   </li>
                 </Fragment>
               ))}
@@ -102,6 +110,14 @@ function BlockView({ block }: { block: Block }) {
                 </span>
                 <h3 className="mt-3 text-sm font-extrabold">{t(s.title)}</h3>
                 <p className="mt-1.5 text-sm leading-relaxed text-slate-500">{t(s.desc)}</p>
+                {s.prep && <p className="mt-3 rounded-lg bg-soft px-3 py-2 text-xs font-semibold leading-relaxed text-slate-700">{t(s.prep)}</p>}
+                    {s.links?.length ? (
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        {s.links.map((l) => (
+                          <Link key={l.label} href={ctaHref(l.href)} className="rounded-full bg-brand px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-brand-dark">{t(l.label)}</Link>
+                        ))}
+                      </div>
+                    ) : null}
               </li>
             ))}
           </ol>
