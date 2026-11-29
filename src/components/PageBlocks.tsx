@@ -9,7 +9,7 @@ import {
 import type { Block, IconName } from '@/lib/pages';
 import { getLang, t } from '@/lib/i18n';
 import { FREET_SELF_URL, freetStartUrl, parsePlanPick } from '@/lib/freet';
-import { hiddenForKorean } from '@/lib/content/koFilter';
+import { forKorean, hiddenForKorean } from '@/lib/content/koFilter';
 
 /** 프리티 셀프개통 버튼은 중계 주소가 켜져 있으면 고객 언어 번역 화면으로 연다 */
 const ctaHref = (href: string) => (href.startsWith(FREET_SELF_URL) ? freetStartUrl(getLang(), parsePlanPick(href)) : href);
@@ -246,7 +246,7 @@ function BlockView({ block }: { block: Block }) {
 export default function PageBlocks({ blocks }: { blocks: Block[] }) {
   return (
     <div className="space-y-10">
-      {blocks.map((b, i) => (
+      {forKorean(blocks).map((b, i) => (
         <BlockView key={i} block={b} />
       ))}
     </div>

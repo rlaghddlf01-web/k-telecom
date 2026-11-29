@@ -1,6 +1,6 @@
 import { getLang, withLang } from '@/lib/i18n';
 import { ExtraDict } from '@/components/LangProvider';
-import { hiddenForKorean } from '@/lib/content/koFilter';
+import { forKoreanBanners, hiddenForKorean } from '@/lib/content/koFilter';
 import { primeTranslations } from '@/lib/server/prime';
 import { DEFAULT_LANG, SOURCE_LANG } from '@/lib/langs';
 import SiteHeader from '@/components/SiteHeader';
@@ -99,7 +99,7 @@ async function HomePage() {
       <SiteHeader />
       <PopupBanner banner={popup[0]} />
       <main>
-        <HeroSlider slides={hero} />
+        <HeroSlider slides={forKoreanBanners(hero)} />
         {order.filter((id) => !hidden.includes(id)).map((id) => (
           <Fragment key={id}>{sections[id]}</Fragment>
         ))}
