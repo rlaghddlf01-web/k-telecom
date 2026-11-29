@@ -8,11 +8,11 @@ import {
 } from 'lucide-react';
 import type { Block, IconName } from '@/lib/pages';
 import { getLang, t } from '@/lib/i18n';
-import { FREET_SELF_URL, freetStartUrl } from '@/lib/freet';
+import { FREET_SELF_URL, freetStartUrl, parsePlanPick } from '@/lib/freet';
 import { hiddenForKorean } from '@/lib/content/koFilter';
 
 /** 프리티 셀프개통 버튼은 중계 주소가 켜져 있으면 고객 언어 번역 화면으로 연다 */
-const ctaHref = (href: string) => (href === FREET_SELF_URL ? freetStartUrl(getLang()) : href);
+const ctaHref = (href: string) => (href.startsWith(FREET_SELF_URL) ? freetStartUrl(getLang(), parsePlanPick(href)) : href);
 
 const ICONS: Record<IconName, LucideIcon> = {
   truck: Truck, languages: Languages, scan: ScanLine, wrench: Wrench, wifi: Wifi, tv: Tv,

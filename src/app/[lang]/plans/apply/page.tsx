@@ -8,6 +8,7 @@ import PageBlocks from '@/components/PageBlocks';
 import { blockTexts } from '@/lib/content/blockTexts';
 import { t, withLang } from '@/lib/i18n';
 import { primeTranslations } from '@/lib/server/prime';
+import { FREET_SELF_URL, withPlanPick } from '@/lib/freet';
 
 export const generateMetadata = pageMeta('가입 방법 | K-Telecom');
 
@@ -16,8 +17,11 @@ const WAYS = [
   '한국 휴대폰 번호가 있으면 프리티 가입 화면에서 바로 가입할 수 있습니다. 가입 화면은 한국어라서 단계별 안내를 준비했습니다.',
 ];
 
-async function ApplyPage() {
+async function ApplyPage({ searchParams }: { searchParams?: Promise<{ plan?: string }> }) {
   const { plans } = await getPlans();
+  // 요금제를 골라서 온 고객이면 프리티 셀프개통 버튼에 그 요금제를 실어 둔다 (중계가 켜져 있으면 프리티 요금제 화면에서 미리 선택된다)
+  const planId = (await searchParams)?.plan;
+  const picked = plans.find((p) => p.id === planId);
   // 아래에 붙이는 셀프개통 안내는 /plans/self 페이지의 내용을 그대로 쓴다 (관리자에서 고친 내용도 같이 반영)
   const guide = await getContentPage('/plans/self');
   await primeTranslations([...WAYS, '셀프개통 안내', ...(guide ? blockTexts(guide.blocks) : [])]);
@@ -41,7 +45,7 @@ async function ApplyPage() {
       {guide && (
         <section id="self-guide" className="mt-14 scroll-mt-40">
           <h2 className="mb-6 text-xl font-black">{t('셀프개통 안내')}</h2>
-          <PageBlocks blocks={guide.blocks} />
+          <PageBlocks blocks={picked ? guide.blocks.map((b) => (b.type === 'cta' && b.href === FREET_SELF_URL ? { ...b, href: withPlanPick({ name: picked.name, network: picked.network }) } : b)) : guide.blocks} />
         </section>
       )}
     </PageShell>

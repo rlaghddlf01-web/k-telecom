@@ -51,6 +51,37 @@ function injectTranslate(html: string): string {
   } catch (e) {}
 })();
 function ftGoogleInit() { new google.translate.TranslateElement({ pageLanguage: 'ko', autoDisplay: false }, 'ft_gt'); }
+// 우리 사이트에서 고른 요금제를 프리티 요금제 화면에서 미리 선택해 둔다 (주소의 ftplan=이름&ftnet=통신망). 다음 단계로는 넘어가지 않는다.
+(function () {
+  try {
+    var q = new URLSearchParams(location.search);
+    if (q.get('ftplan')) { sessionStorage.setItem('ft_plan', q.get('ftplan')); sessionStorage.setItem('ft_net', q.get('ftnet') || ''); }
+    var plan = sessionStorage.getItem('ft_plan');
+    if (!plan || location.pathname.indexOf('/self/feeSel') !== 0) return;
+    var net = sessionStorage.getItem('ft_net') || '';
+    var norm = function (s) { return String(s).toLowerCase().replace(/freet|mbps|[^0-9a-z가-힣+.]/g, ''); };
+    var want = norm(plan), tries = 0, done = false;
+    var timer = setInterval(function () {
+      if (done || ++tries > 80) return clearInterval(timer);
+      var items = document.querySelectorAll('.plan-item');
+      for (var i = 0; i < items.length; i++) {
+        var nameEl = items[i].querySelector('.name'), flag = items[i].querySelector('.flag-type');
+        if (!nameEl) continue;
+        var have = norm(nameEl.textContent);
+        var netOk = !net || !flag || flag.textContent.trim().toUpperCase().indexOf(net.toUpperCase().replace('LGU+', 'LG')) === 0 || flag.textContent.toUpperCase().indexOf(net.toUpperCase()) >= 0;
+        if (netOk && have && (have === want || have.indexOf(want) >= 0 || want.indexOf(have) >= 0) && Math.abs(have.length - want.length) <= 4) {
+          var radio = items[i].querySelector('input[name=svcGroup]');
+          if (radio && !radio.checked) radio.click();
+          items[i].scrollIntoView({ block: 'center' });
+          items[i].style.outline = '3px solid #ff0066';
+          done = true; clearInterval(timer); return;
+        }
+      }
+      var more = [].slice.call(document.querySelectorAll('a,button')).find(function (a) { return a.offsetWidth && /더보기|더 보기/.test(a.textContent); });
+      if (more) more.click();
+    }, 700);
+  } catch (e) {}
+})();
 </script>
 <script src="https://translate.google.com/translate_a/element.js?cb=ftGoogleInit" async></script>
 <style>.goog-te-banner-frame, .skiptranslate iframe { display: none !important } body { top: 0 !important }</style>`;
@@ -76,6 +107,8 @@ export async function relayFreet(req: Request, pathParts: string[]): Promise<Res
   // 번역 언어 값(tl)은 프리티로 보내지 않는다
   const params = new URLSearchParams(incoming.search);
   params.delete('tl');
+  params.delete('ftplan'); // 우리 쪽에서만 쓰는 값은 프리티로 보내지 않는다
+  params.delete('ftnet');
   const query = params.toString();
   const target = `https://${upstreamHost}${path}${query ? `?${query}` : ''}`;
 
