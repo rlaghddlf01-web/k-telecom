@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server';
 import { clientIp, rateLimit } from '@/lib/server/security';
 import { saveSubmission } from '@/lib/server/submissions';
 import { sendKakaoMemo } from '@/lib/server/kakaoNotify';
-import { DATA_PRODUCTS, RECHARGE_KINDS, RECHARGE_PREFIX, VOICE_AMOUNTS, type RechargeKind } from '@/lib/recharge';
+import { DATA_PRODUCTS, RECHARGE_KINDS, RECHARGE_PREFIX, VOICE_AMOUNTS, planItemValue, type RechargeKind } from '@/lib/recharge';
+import { getPlans } from '@/lib/content/load';
 
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 
@@ -24,7 +25,11 @@ export async function POST(req: Request) {
   let item = '';
   if (kind === 'data') {
     item = str(body.item, 60);
-    if (!(DATA_PRODUCTS as readonly string[]).includes(item)) return NextResponse.json({ error: '상품을 선택해 주세요.' }, { status: 400 });
+    // 목록의 상품이거나, 사이트에 등록된 선불 요금제에서 넘어온 값이어야 한다
+    const known =
+      (DATA_PRODUCTS as readonly string[]).includes(item) ||
+      (await getPlans()).plans.some((p) => p.billing === 'prepaid' && planItemValue({ network: p.network, name: p.name, price: p.promoPrice }) === item);
+    if (!known) return NextResponse.json({ error: '상품을 선택해 주세요.' }, { status: 400 });
   } else {
     const amount = Number(body.item);
     if (!(VOICE_AMOUNTS as readonly number[]).includes(amount)) return NextResponse.json({ error: '충전 금액을 선택해 주세요.' }, { status: 400 });

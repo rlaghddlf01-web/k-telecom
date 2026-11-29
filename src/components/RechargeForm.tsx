@@ -4,15 +4,15 @@ import { useState } from 'react';
 import { CheckCircle2, ShieldAlert } from 'lucide-react';
 import { inputClass } from '@/components/formStyles';
 import { useT } from '@/components/LangProvider';
-import { DATA_PRODUCT_INFO, VOICE_AMOUNTS, productValue, type RechargeKind } from '@/lib/recharge';
+import { DATA_PRODUCT_INFO, VOICE_AMOUNTS, matchProduct, planItemValue, productValue, type RechargeKind, type RechargePlan } from '@/lib/recharge';
 
 type Status = 'idle' | 'sending' | 'done' | 'error';
 
 /** 눌러서 고르는 카드 (라디오 버튼이라 키보드와 화면 낭독기로도 고를 수 있다) */
-function ChoiceCard({ value, onPick, children }: { value: string; onPick: (v: string) => void; children: React.ReactNode }) {
+function ChoiceCard({ value, picked, onPick, children }: { value: string; picked: string; onPick: (v: string) => void; children: React.ReactNode }) {
   return (
     <label className="block cursor-pointer">
-      <input type="radio" name="item" value={value} required onChange={() => onPick(value)} className="peer sr-only" />
+      <input type="radio" name="item" value={value} required checked={picked === value} onChange={() => onPick(value)} className="peer sr-only" />
       <span className="relative block h-full rounded-2xl border-2 border-black/10 bg-white p-4 transition-colors hover:border-brand/60 peer-checked:border-brand peer-checked:bg-rose-50 peer-focus-visible:ring-2 peer-focus-visible:ring-brand/40">
         {children}
       </span>
@@ -20,10 +20,13 @@ function ChoiceCard({ value, onPick, children }: { value: string; onPick: (v: st
   );
 }
 
-export default function RechargeForm() {
+export default function RechargeForm({ plan }: { plan?: RechargePlan }) {
   const t = useT();
   const [kind, setKind] = useState<RechargeKind>('data');
-  const [picked, setPicked] = useState('');
+  // 요금제 카드에서 넘어왔으면 그 요금제를 미리 골라 둔다 (목록에 같은 상품이 있으면 그 카드, 없으면 맨 앞에 그 요금제 카드)
+  const matched = plan ? matchProduct(plan) : undefined;
+  const planValue = plan && !matched ? planItemValue(plan) : '';
+  const [picked, setPicked] = useState(plan ? (matched ? productValue(matched) : planValue) : '');
   const [status, setStatus] = useState<Status>('idle');
   const [error, setError] = useState('');
 
@@ -102,9 +105,17 @@ export default function RechargeForm() {
           {kind === 'data' ? t('상품') : t('충전 금액')} <span className="text-brand">*</span>
         </legend>
         <div className={`mt-2 grid gap-3 ${kind === 'data' ? 'sm:grid-cols-2' : 'grid-cols-2 sm:grid-cols-3'}`}>
+          {kind === 'data' && plan && planValue && (
+            <ChoiceCard key="from-plan" value={planValue} picked={picked} onPick={setPicked}>
+              <span className="block text-[11px] font-extrabold text-brand">{plan.network}</span>
+              <span className="block text-sm font-black text-slate-900">{plan.name}</span>
+              <span className="mt-1 block text-lg font-black text-brand">{plan.price.toLocaleString('ko-KR')}원</span>
+              <span className="mt-2 block text-xs font-medium text-slate-600">{t('30일 이용')}</span>
+            </ChoiceCard>
+          )}
           {kind === 'data'
             ? DATA_PRODUCT_INFO.map((p) => (
-                <ChoiceCard key={p.title} value={productValue(p)} onPick={setPicked}>
+                <ChoiceCard key={p.title} value={productValue(p)} picked={picked} onPick={setPicked}>
                   <span className="block text-sm font-black text-slate-900">{t(p.title)}</span>
                   <span className="mt-1 block text-lg font-black text-brand">{p.price.toLocaleString('ko-KR')}원</span>
                   <span className="mt-2 block space-y-0.5 text-xs font-medium text-slate-600">
@@ -115,7 +126,7 @@ export default function RechargeForm() {
                 </ChoiceCard>
               ))
             : VOICE_AMOUNTS.map((a) => (
-                <ChoiceCard key={a} value={String(a)} onPick={setPicked}>
+                <ChoiceCard key={a} value={String(a)} picked={picked} onPick={setPicked}>
                   <span className="block text-lg font-black text-brand">{a.toLocaleString('ko-KR')}원</span>
                   <span className="mt-1 block text-xs font-medium text-slate-600">{t('음성 잔액')}</span>
                 </ChoiceCard>

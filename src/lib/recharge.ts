@@ -26,6 +26,17 @@ export const productValue = (p: { title: string; price: number }) => `${p.title}
 
 export const DATA_PRODUCTS = DATA_PRODUCT_INFO.map(productValue);
 
+/** 요금제 카드에서 "충전하기"로 넘어온 요금제 (통신사·이름·청구 요금) */
+export type RechargePlan = { network: string; name: string; price: number };
+
+/** 이 요금제로 접수할 때 남기는 값: "KT 선불데이터선택58.5 (58,500원)" 꼴 */
+export const planItemValue = (p: RechargePlan) => `${p.network} ${p.name} (${p.price.toLocaleString('ko-KR')}원)`;
+
+const compact = (s: string) => s.replace(/\s+/g, '').toLowerCase();
+
+/** 위 목록에 이름·가격이 같은 상품이 있으면 그 상품, 없으면 undefined */
+export const matchProduct = (p: RechargePlan) => DATA_PRODUCT_INFO.find((x) => compact(x.title) === compact(p.name) && x.price === p.price);
+
 export const VOICE_AMOUNTS = [5000, 10000, 20000, 30000, 40000, 50000] as const;
 
 export const RECHARGE_KINDS = { data: '데이터', voice: '음성' } as const;
