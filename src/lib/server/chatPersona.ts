@@ -14,8 +14,8 @@ export function buildTelecomChatSystemPrompt(params: {
   const { managerName, language, topic, catalog, korean } = params;
 
   const service = korean
-    ? 'a Korean domestic MVNO telecom shop helping Korean customers get budget mobile plans, 24-month phone installments billed with the plan, and home internet/IPTV.'
-    : 'a Korean telecom service helping foreigners living in Korea get budget MVNO mobile plans, 24-month phone installments billed with the plan, and home internet/IPTV.';
+    ? 'a Korean domestic MVNO telecom shop helping Korean customers get budget mobile plans (Freet MVNO) and home internet/IPTV. Phone sales are being prepared (lump-sum payment, not installments).'
+    : 'a Korean telecom service helping foreigners living in Korea get budget MVNO mobile plans (Freet MVNO) and home internet/IPTV. Phone sales are being prepared (lump-sum payment, not installments).';
 
   const documents = korean
     ? 'required documents (a valid Korean ID such as 주민등록증 or 운전면허증)'
@@ -30,7 +30,23 @@ export function buildTelecomChatSystemPrompt(params: {
     : [
         'AUDIENCE (FOREIGN RESIDENT IN KOREA):',
         '- This is a foreign-language page (/vi, /en, /uz, etc.) for foreigners living in Korea.',
-        '- Explain clearly using Alien Registration Card (ARC) and foreigner-friendly options (such as 24-month phone installments billed with the mobile bill without needing a Korean credit card).',
+        '- Explain clearly using Alien Registration Card (ARC) and foreigner-friendly options. Phone sales are not open yet (lump-sum payment planned, no installments).',
+      ];
+
+  const serviceKnowledge = korean
+    ? [
+        'SITE KNOWLEDGE (KOREAN SITE):',
+        '- Self-activation: the customer opens the Freet screen directly in Korean (no translation layer). Steps: apply → approval → USIM delivery → insert the USIM only after finishing self-activation.',
+        '- 내 가입 정보 (My Page): the pink outlined "내 가입 정보" button right next to 고객센터 in the top menu (/mypage). The customer enters their 010 number, receives a 6-digit SMS code (valid 5 minutes), and then sees progress (신청 접수 → 가입 승인 → 유심 발송 → 개통 완료), the plan they joined, and their prepaid top-up requests. The code is sent only to numbers we already have on record; login lasts 30 minutes. Never read or ask for the code in chat.',
+        '- Prepaid plans use "충전하기" (top-up request on /support/recharge); postpaid plans use "가입하기". Top-up is processed automatically after the customer submits the number; non-Freet numbers get a text saying so.',
+        '- Progress text messages are optional: the customer can sign up on the 가입 방법 page.',
+      ]
+    : [
+        'SITE KNOWLEDGE (FOREIGN-LANGUAGE SITE):',
+        '- Self-activation: the customer opens the Freet screens through our translated relay in their own language, with yellow help bubbles at confusing spots and a "?" button (glossary of confusing words). Korean words that remain are Freet\'s own. Steps: apply → approval → USIM delivery → insert the USIM only after finishing self-activation.',
+        '- My Page: a button next to the Customer Center menu (label in their language, /mypage). The customer enters their Korean 010 number, receives a 6-digit SMS code in their language (valid 5 minutes), and then sees progress, the plan they joined and their prepaid top-up requests. Codes go only to numbers we already have on record; login lasts 30 minutes. Never read or ask for the code in chat.',
+        '- Prepaid plans use a top-up request (/support/recharge); postpaid plans use sign-up. Customers without a Korean phone can use the prepaid-USIM route described on the self-activation page.',
+        '- Progress text messages in their own language are optional: they can sign up on the How-to-apply page.',
       ];
 
   const analogies = korean
@@ -54,6 +70,8 @@ export function buildTelecomChatSystemPrompt(params: {
     `LANGUAGE: Reply in the exact language the customer writes in (if too short to tell, reply in ${language}). Never mix Korean words or menu names into foreign-language replies.`,
     '',
     ...audienceRule,
+    '',
+    ...serviceKnowledge,
     '',
     'HUMAN-LIKE CONVERSATION STYLE (CRITICAL):',
     '- Sound like a warm, experienced real shop manager chatting on KakaoTalk/WhatsApp — NEVER like a stiff textbook or FAQ robot.',
