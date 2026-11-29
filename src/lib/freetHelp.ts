@@ -67,6 +67,7 @@ export const HELP_RUNTIME = `
     var st = document.createElement('style');
     st.textContent =
       '.ft-bubble{box-sizing:border-box;width:100%;flex:0 0 100%;clear:both;display:flex;gap:8px;align-items:flex-start;margin:10px 0;padding:10px 12px;background:#fff8e1;border:1.5px solid #ffb300;border-radius:12px;font:13px/1.5 sans-serif;color:#3e2c00}' +
+      '.ft-bubble,.ft-bubble p{word-break:normal;overflow-wrap:break-word}' +
       '.ft-bubble p{margin:0;flex:1}.ft-bubble button{border:0;background:transparent;font-size:18px;line-height:1;cursor:pointer;color:#8a6d00}' +
       '#ft-help-btn{position:fixed;left:14px;bottom:14px;z-index:99999;width:46px;height:46px;border-radius:50%;border:0;background:#ff0066;color:#fff;font:700 22px sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer}' +
       '#ft-help-panel{position:fixed;left:14px;bottom:70px;z-index:99999;width:min(340px,calc(100vw - 28px));max-height:60vh;overflow:auto;background:#fff;border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.35);padding:14px;font:13px/1.5 sans-serif;color:#222;display:none}' +
