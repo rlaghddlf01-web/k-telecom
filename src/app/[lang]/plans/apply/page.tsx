@@ -15,6 +15,8 @@ export const generateMetadata = pageMeta('가입 방법 | K-Telecom');
 const WAYS = [
   '직접 가입 (셀프개통)',
   '한국 휴대폰 번호가 있으면 프리티 가입 화면에서 바로 가입할 수 있습니다. 가입 화면은 한국어라서 단계별 안내를 준비했습니다.',
+  '개통 가능 시간',
+  '평일 09:30~20:00, 주말·공휴일 10:00~20:00 (프리티 판매점 안내 기준). 일요일에는 신규 가입만 가능하고 번호이동은 할 수 없습니다. 셀프개통 화면은 시간대에 따라 달라질 수 있으니, 열리지 않으면 시간을 바꿔 다시 시도해 주세요.',
 ];
 
 async function ApplyPage({ searchParams }: { searchParams?: Promise<{ plan?: string }> }) {
@@ -36,6 +38,10 @@ async function ApplyPage({ searchParams }: { searchParams?: Promise<{ plan?: str
         <div className="rounded-3xl bg-white p-6 shadow-sm ring-2 ring-brand/30">
           <p className="text-base font-black">{t(WAYS[0])}</p>
           <p className="mt-2 text-sm leading-relaxed text-slate-600">{t(WAYS[1])}</p>
+          <p className="mt-3 rounded-xl bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900 ring-1 ring-amber-200">
+            <b className="mr-1.5">{t(WAYS[2])}</b>
+            {t(WAYS[3])}
+          </p>
         </div>
       </div>
       <SampleNotice />
