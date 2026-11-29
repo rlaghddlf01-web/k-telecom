@@ -49,6 +49,27 @@ SMS_NOT_MEMBER = (
 )
 
 
+SMS_OPENED_FALLBACK = (
+    "[케이텔레콤] 프리티 개통이 완료되었습니다. 개통 번호: {number}. 궁금한 점은 사이트 채팅 상담이나 070-5236-9982로 문의해 주세요.\n\n"
+    "[K-Telecom] Your Freet line has been activated. Number: {number}. For questions, use the chat on our site or call 070-5236-9982."
+)
+
+
+def sms_text(key: str, lang: str, number: str = "") -> str:
+    """고객 언어로 번역된 문자 문구를 사이트에서 받아 온다. 언어를 모르거나 받지 못하면 한국어+영어 문구를 쓴다."""
+    fallback = SMS_NOT_MEMBER if key == "not_member" else SMS_OPENED_FALLBACK
+    if lang:
+        try:
+            req = urllib.request.Request(
+                f"{SITE_URL}/api/recharge/sms-text?key={key}&lang={lang}", headers={"x-worker-secret": SECRET}
+            )
+            with urllib.request.urlopen(req, timeout=45) as res:
+                fallback = json.loads(res.read().decode("utf-8"))["text"]
+        except Exception as e:
+            print(f"  (번역 문구를 받지 못해 한국어+영어로 보냅니다: {type(e).__name__})")
+    return fallback.replace("{number}", number)
+
+
 def send_sms(phone: str, text: str, title: str) -> str:
     """한국AI통신 문자 발송. 성공하면 빈 글자를, 실패하면 이유를 돌려준다.
     한국AI통신은 해외 IP 요청을 막기 때문에 사이트(Vercel)가 아니라 한국에 있는 이 PC 에서 보낸다."""
@@ -164,18 +185,16 @@ def send_account(page, ctx) -> str:
 def handle_auto(page, ctx, r: dict) -> None:
     """요청 한 건을 자동 처리한다. 확실한 경우(가입자 확인 + 전송 성공 문구 / 타사 가입자)만 상태를 바꾸고, 애매하면 '처리 중'으로 두고 사장님께 알린다."""
     print(f"\n[{time.strftime('%H:%M:%S')}] 번호 {r['phone']} · {r['kind']} · {r['item']}")
-    if r["kind"] != "데이터":
-        print("  → 음성 충전은 아직 자동 처리하지 않습니다. 관리자 화면에서 직접 처리해 주세요. ('처리 중'으로 표시)")
-        api("POST", {"id": r["id"], "status": "contacted"})
-        return
-    info, product = lookup(page, r["phone"], DATA_URL)
-    print(f"  고객정보: {info or '(비어 있음)'} / 데이터상품: {product or '(비어 있음)'}")
+    is_data = r["kind"] == "데이터"
+    # 데이터 충전은 선불데이터충전 화면, 음성 충전은 음성(잔액) 충전 화면에서 같은 방식으로 처리한다
+    info, product = lookup(page, r["phone"], DATA_URL if is_data else PARTNER_CHARGE_URL)
+    print(f"  고객정보: {info or '(비어 있음)'}" + (f" / 데이터상품: {product or '(비어 있음)'}" if is_data else ""))
     if any(w in info for w in NON_MEMBER_WORDS):
         api("POST", {"id": r["id"], "status": "cancelled"})
-        err = send_sms(r["phone"], SMS_NOT_MEMBER, SMS_TITLE)
+        err = send_sms(r["phone"], sms_text("not_member", r.get("lang", "")), SMS_TITLE)
         print("  → 프리티 가입자가 아님: 처리 불가로 기록하고 안내 문자를 " + ("보냈습니다." if not err else f"보내지 못했습니다 ({err})."))
         return
-    if not info or info.startswith("(") or not product:
+    if not info or info.startswith("(") or (is_data and not product):
         print("  → 가입자 정보가 분명하지 않아 전송하지 않았습니다. '처리 중'으로 표시합니다. 화면을 직접 확인해 주세요.")
         api("POST", {"id": r["id"], "status": "contacted"})
         return
@@ -248,10 +267,7 @@ def sync_selfopen(page) -> None:
             results[r["orderNo"]] = "연락처없음"
             print("  → 연락처가 없어 안내 문자를 보내지 않았습니다.")
             continue
-        text = (
-            f"[케이텔레콤] 프리티 개통이 완료되었습니다. 개통 번호: {shown}. 궁금한 점은 사이트 채팅 상담이나 070-5236-9982로 문의해 주세요.\n\n"
-            f"[K-Telecom] Your Freet line has been activated. Number: {shown}. For questions, use the chat on our site or call 070-5236-9982."
-        )
+        text = sms_text("opened", "", shown)  # 셀프개통 내역에는 고객 언어가 없어 한국어+영어로 보낸다
         err = send_sms(contact, text, SMS_OPENED_TITLE)
         results[r["orderNo"]] = "ok" if not err else err[:60]
         print("  → 개통 안내 문자를 " + ("보냈습니다." if not err else f"보내지 못했습니다 ({err})."))
@@ -332,7 +348,7 @@ def main() -> None:
                     api("POST", {"id": r["id"], "status": "cancelled"})
                     print("처리 불가로 기록했습니다.")
                     if sms:
-                        err = send_sms(r["phone"], SMS_NOT_MEMBER, SMS_TITLE)
+                        err = send_sms(r["phone"], sms_text("not_member", r.get("lang", "")), SMS_TITLE)
                         print("안내 문자를 보냈습니다." if not err else f"문자는 보내지 못했습니다 ({err}). 직접 안내해 주세요.")
                     break
                 if a == "s":

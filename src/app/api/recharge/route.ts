@@ -4,6 +4,7 @@ import { saveSubmission } from '@/lib/server/submissions';
 import { sendKakaoMemo } from '@/lib/server/kakaoNotify';
 import { DATA_PRODUCTS, RECHARGE_KINDS, RECHARGE_PREFIX, VOICE_AMOUNTS, planItemValue, type RechargeKind } from '@/lib/recharge';
 import { getPlans } from '@/lib/content/load';
+import { isLang } from '@/lib/langs';
 
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 
@@ -43,12 +44,14 @@ export async function POST(req: Request) {
   }
 
   const label = RECHARGE_KINDS[kind];
+  // 고객이 쓰는 언어를 접수 글 끝에 남겨 둔다 (처리 결과 문자를 그 나라 말로 보내기 위해)
+  const lang = isLang(body.lang) ? body.lang : '';
   const saved = await saveSubmission('inquiry', {
     name: '충전요청',
     phone,
     email: null,
     category: '기타',
-    message: `${RECHARGE_PREFIX}${label}] ${item}`,
+    message: `${RECHARGE_PREFIX}${label}] ${item}${lang ? ` [언어:${lang}]` : ''}`,
   });
   if (saved.failed) return NextResponse.json({ error: '접수 저장에 실패했습니다. 잠시 후 다시 시도해 주세요.' }, { status: 500 });
 

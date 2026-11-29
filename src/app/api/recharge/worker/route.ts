@@ -4,6 +4,7 @@ import { clientIp, rateLimit } from '@/lib/server/security';
 import { getSupabaseAdmin, isSupabaseConfigured } from '@/lib/server/supabaseAdmin';
 import { TABLES } from '@/lib/server/submissions';
 import { RECHARGE_PREFIX } from '@/lib/recharge';
+import { LANG_TAG_RE } from '@/lib/smsTexts';
 
 /**
  * 충전 도우미 프로그램(recharge-helper, 사장님 PC에서 실행)이 쓰는 주소.
@@ -45,7 +46,9 @@ export async function GET(req: Request) {
     if (error) throw error;
     const rows = (data ?? []).map((r) => {
       const m = String(r.message).match(/^\[충전요청:([^\]]+)\]\s*([\s\S]*)$/);
-      return { id: r.id, created_at: r.created_at, phone: r.phone, kind: m?.[1] ?? '', item: m?.[2] ?? '' };
+      const rest = m?.[2] ?? '';
+      const tag = rest.match(LANG_TAG_RE);
+      return { id: r.id, created_at: r.created_at, phone: r.phone, kind: m?.[1] ?? '', item: rest.replace(LANG_TAG_RE, ''), lang: tag?.[1] ?? '' };
     });
     return NextResponse.json({ rows });
   } catch {

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { CheckCircle2, ShieldAlert } from 'lucide-react';
 import { inputClass } from '@/components/formStyles';
-import { useT } from '@/components/LangProvider';
+import { useLang, useT } from '@/components/LangProvider';
 import { DATA_PRODUCT_INFO, VOICE_AMOUNTS, matchProduct, planItemValue, productValue, type RechargeKind, type RechargePlan } from '@/lib/recharge';
 
 type Status = 'idle' | 'sending' | 'done' | 'error';
@@ -22,6 +22,7 @@ function ChoiceCard({ value, picked, onPick, children }: { value: string; picked
 
 export default function RechargeForm({ plan }: { plan?: RechargePlan }) {
   const t = useT();
+  const lang = useLang();
   const [kind, setKind] = useState<RechargeKind>('data');
   // 요금제 카드에서 넘어왔으면 그 요금제를 미리 골라 둔다 (목록에 같은 상품이 있으면 그 카드, 없으면 맨 앞에 그 요금제 카드)
   const matched = plan ? matchProduct(plan) : undefined;
@@ -39,7 +40,7 @@ export default function RechargeForm({ plan }: { plan?: RechargePlan }) {
       const res = await fetch('/api/recharge', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone: form.get('phone'), kind, item: form.get('item'), agree: form.get('agree') === 'on' }),
+        body: JSON.stringify({ phone: form.get('phone'), kind, item: form.get('item'), agree: form.get('agree') === 'on', lang }),
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));

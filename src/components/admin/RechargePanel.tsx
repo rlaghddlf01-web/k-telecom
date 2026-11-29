@@ -11,7 +11,7 @@ const formatDate = (iso: string) =>
 /** "[충전요청:데이터] 선불데이터 안심 (36,000원)" → { kind, item } */
 function split(message: string) {
   const m = message.match(/^\[충전요청:([^\]]+)\]\s*([\s\S]*)$/);
-  return m ? { kind: m[1], item: m[2] } : { kind: '충전', item: message };
+  return m ? { kind: m[1], item: m[2].replace(/\s*\[언어:[a-z]{2,3}\]\s*$/, '') } : { kind: '충전', item: message };
 }
 
 const dashed = (p: string) => (p.length === 11 ? `${p.slice(0, 3)}-${p.slice(3, 7)}-${p.slice(7)}` : p);
