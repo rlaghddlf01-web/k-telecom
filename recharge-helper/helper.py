@@ -45,13 +45,31 @@ def safe_click(page, name: str) -> None:
     page.get_by_role("link", name=name).first.click()
 
 
+PHONE_INPUT = "#telNoSub"  # 판매점 충전 화면의 '뒤 8자리 입력' 칸
+
+
+def open_charge_page(page) -> None:
+    """충전 화면을 연다. 로그인이 안 되어 있으면 사장님이 로그인할 때까지 기다린다."""
+    # 판매점 화면은 부속 파일이 끝나지 않아 'load' 가 영영 안 올 때가 있다. 내용(DOM)만 뜨면 진행한다.
+    page.goto(PARTNER_CHARGE_URL, wait_until="domcontentloaded")
+    if page.locator(PHONE_INPUT).count() == 0:
+        print("\n열린 브라우저에서 판매점에 로그인하세요. 로그인이 끝나면 여기서 Enter 를 누르세요.")
+        ask("로그인했으면 Enter: ")
+        page.goto(PARTNER_CHARGE_URL, wait_until="domcontentloaded")
+    try:
+        page.wait_for_selector(PHONE_INPUT, timeout=45000)
+    except Exception:
+        shot = Path(__file__).with_name("last_screen.png")
+        page.screenshot(path=str(shot))
+        print(f"\n번호 입력칸을 찾지 못했습니다. 주소: {page.url}  제목: {page.title()}")
+        print(f"그때 화면을 저장했습니다: {shot}")
+        raise
+
+
 def check_member(page, phone: str) -> str:
     """번호를 넣고 가입자 확인까지만 한다. 화면의 '고객정보' 칸 글자를 돌려준다."""
-    page.goto(PARTNER_CHARGE_URL)
-    page.wait_for_load_state("domcontentloaded")
-    if "login" in page.url.lower():
-        return "(로그인이 필요합니다. 열린 브라우저에서 판매점에 로그인한 뒤 다시 실행하세요)"
-    page.get_by_placeholder("뒤 8자리 입력").fill(phone[3:])
+    open_charge_page(page)
+    page.locator(PHONE_INPUT).fill(phone[3:])
     safe_click(page, "폰번호 정보 확인")
     page.wait_for_timeout(1500)
     try:
@@ -79,6 +97,7 @@ def main() -> None:
     with sync_playwright() as p:
         ctx = p.chromium.launch_persistent_context(str(PROFILE_DIR), headless=False)
         page = ctx.pages[0] if ctx.pages else ctx.new_page()
+        page.set_default_timeout(20000)
         for r in rows:
             print("\n" + "=" * 60)
             print(f"번호: {r['phone']}   종류: {r['kind']}   상품/금액: {r['item']}")
@@ -92,8 +111,11 @@ def main() -> None:
                     print("완료로 기록했습니다.")
                     break
                 if a == "x":
-                    api("POST", {"id": r["id"], "status": "cancelled"})
+                    sms = ask(f"{r['phone']} 고객에게 '프리티 가입 번호가 아닙니다' 문자를 보낼까요? [y] 보냄  [n] 문자 없이 : ") == "y"
+                    res = api("POST", {"id": r["id"], "status": "cancelled", "notify": sms})
                     print("처리 불가로 기록했습니다.")
+                    if sms:
+                        print("안내 문자를 보냈습니다." if res.get("notified") else f"문자는 보내지 못했습니다 ({res.get('notifyError')}). 관리자 화면에서 직접 안내해 주세요.")
                     break
                 if a == "s":
                     break
@@ -105,4 +127,8 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception as e:  # 창이 바로 닫혀 오류를 못 보는 일이 없도록 멈춘다
+        print(f"\n오류로 멈췄습니다: {type(e).__name__}: {str(e).splitlines()[0] if str(e) else ''}")
+        ask("창을 닫으려면 Enter: ")

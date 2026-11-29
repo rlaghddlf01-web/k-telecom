@@ -4,12 +4,14 @@ import { clientIp, rateLimit } from '@/lib/server/security';
 import { getSupabaseAdmin, isSupabaseConfigured } from '@/lib/server/supabaseAdmin';
 import { TABLES } from '@/lib/server/submissions';
 import { RECHARGE_PREFIX } from '@/lib/recharge';
+import { notifyNotSubscriber } from '@/lib/server/rechargeNotify';
 
 /**
  * 충전 도우미 프로그램(recharge-helper, 사장님 PC에서 실행)이 쓰는 주소.
  * RECHARGE_WORKER_SECRET 환경변수가 없으면 꺼져 있고, 헤더의 비밀값이 맞아야만 응답한다.
  * - GET  : 아직 처리하지 않은 충전 요청 목록 (번호, 종류, 상품)
- * - POST : { id, status: 'contacted' | 'done' | 'cancelled' } 로 처리 상태를 알린다 (충전 요청 건만 바꿀 수 있다)
+ * - POST : { id, status: 'contacted' | 'done' | 'cancelled', notify?: true } 로 처리 상태를 알린다 (충전 요청 건만 바꿀 수 있다).
+ *          cancelled 와 notify 가 함께 오면 고객에게 "프리티 가입 번호가 아님" 문자를 보낸다.
  */
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const STATUSES = ['contacted', 'done', 'cancelled'];
@@ -70,6 +72,10 @@ export async function POST(req: Request) {
       .select('id');
     if (error) throw error;
     if (!data || data.length === 0) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 });
+    if (body.notify === true && body.status === 'cancelled') {
+      const notified = await notifyNotSubscriber(body.id);
+      return NextResponse.json({ success: true, notified: notified.success, notifyError: notified.error });
+    }
     return NextResponse.json({ success: true });
   } catch {
     return NextResponse.json({ error: 'SERVER_ERROR' }, { status: 500 });
