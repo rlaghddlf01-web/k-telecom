@@ -137,6 +137,11 @@ async def main() -> None:
         return knowledge.get_company_info()
 
     @agent.tool
+    async def get_cert_guide(provider: str, step: int = 0) -> str:
+        """Screen-by-screen guide for creating a KakaoTalk (kakao), PASS (pass) or Toss (toss) certificate, which foreign callers need for Freet self-activation and often get stuck on. provider is kakao, pass or toss; step is the screen number the caller is on (1-based) or 0 for the whole guide. Returns Korean text: explain it in the caller's language, one or two steps at a time."""
+        return await asyncio.to_thread(knowledge.get_cert_guide, provider, step)
+
+    @agent.tool
     async def report_urgent(type: str, summary: str, contact: str = "", source: str = "phone") -> str:
         """Alert the shop owner about an urgent problem: type is usim_not_delivered, usim_not_recognized or other_urgent; summary is one or two Korean sentences without any ID, card or account numbers; contact is a phone number only if the caller volunteered it. Call at most once per problem. Returns Korean text telling you what to say."""
         return await asyncio.to_thread(knowledge.report_urgent, type, summary, contact)

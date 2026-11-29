@@ -19,7 +19,25 @@ export const QUICK_QUESTIONS = ['가장 저렴한 요금제는 무엇인가요?'
 
 const GENERIC_TEASER = '궁금한 점이 있으신가요? 😊 여기서 바로 물어보세요!';
 
+/** 인증서 만들기 안내(카카오톡·PASS·토스): 외국인이 가장 많이 막히는 곳이라 먼저 말을 건다 */
+const GUIDE_CHIPS = ['지금 이 화면에서 무엇을 눌러야 하나요?', '인증번호 문자가 오지 않아요', '다음 단계가 무엇인가요?', '제 휴대폰 화면이 안내와 달라요'];
+const guideHelp = (provider: 'kakao' | 'pass' | 'toss', name: string): PageHelp => ({
+  id: `guide-${provider}`,
+  match: (p) => p.startsWith(`/guide/${provider}`),
+  teaser: '인증서 만들다 막히셨나요? 😊 지금 어느 화면인지 알려 주시면 바로 안내해 드릴게요!',
+  delayMs: 20000,
+  chips: GUIDE_CHIPS,
+  topic:
+    `the step-by-step guide for creating a ${name} (provider="${provider}"), the identity certificate foreigners need for Freet self-activation. The customer is on this guide right now and is often stuck. ` +
+    `ALWAYS call get_cert_guide (provider="${provider}") first and answer from it: tell them exactly which button to tap or what to type on the screen they are on, one or two steps at a time, in their language. ` +
+    'If a LIVE SCREEN block is given below, that is the screen they are looking at right now: start from it. If they say their phone looks different, ask which words they see on their screen and match them to the nearest step. ' +
+    'Never ask for ID, registration, passport, card, account numbers or passwords in chat; remind them to type those only inside the app. If they stay stuck after your help, offer the 1:1 inquiry.',
+});
+
 export const PAGE_HELPS: PageHelp[] = [
+  guideHelp('kakao', 'KakaoTalk certificate'),
+  guideHelp('pass', 'PASS certificate'),
+  guideHelp('toss', 'Toss certificate'),
   {
     id: 'apply',
     match: (p) => p.startsWith('/plans/apply'),

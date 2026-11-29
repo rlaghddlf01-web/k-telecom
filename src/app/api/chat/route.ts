@@ -4,6 +4,7 @@ import { getChatSettings, getPlans, getProducts } from '@/lib/content/load';
 import { TOOL_DECLARATIONS, runTool } from '@/lib/server/chatTools';
 import { buildTelecomChatSystemPrompt } from '@/lib/server/chatPersona';
 import { helpById } from '@/lib/content/chatContext';
+import { guideBrief, guideTotal, isGuideProvider } from '@/lib/guides/guideBrief';
 import { dictionaryOf } from '@/lib/dictionaries';
 import { isLang, langInfo, type Lang } from '@/lib/langs';
 
@@ -39,6 +40,7 @@ async function catalogText(language: string): Promise<string> {
     'KEY FACTS (always true, never contradict): (1) Self-activation (셀프개통) happens on the Freet sign-up screen, which is Korean-only, and its identity check needs a Korean mobile phone number, OR a Korean credit card, OR a public certificate (공동인증서); foreigners also need their Alien Registration Card. (2) A customer who has NO Korean phone number can NOT sign up online by themselves right now: tell them clearly, and offer a 1:1 inquiry or the chat so staff can guide them (there is NO staff-assisted sign-up form; never say "leave an application and staff will open your line"). (3) FORBIDDEN: stating how long sign-up takes (never say "5분", "10분", "in 5 minutes", etc.) and promising approval.',
     'SIM PROBLEMS: sign-up order is self-activation on the Freet screen (choose "유심구매" to get a SIM, "유심보유" if you already have one), then insert the SIM after self-activation is finished. A SIM inserted before self-activation is not recognized. For "SIM not recognized" first call get_page with /support/usim-guide and walk the customer through it. If the customer says the SIM was never delivered, or it is STILL not recognized after those steps, call report_urgent once (type usim_not_delivered or usim_not_recognized, a short Korean summary, source chat; add contact only if the customer volunteers a phone number), then say only that staff was notified and will check. Never promise a fix or a time, and never ask for ID, card or account numbers.',
     'PREPAID RECHARGE: customers of prepaid plans request a recharge on /support/recharge (their phone number, data or voice, product or amount). Staff then texts them the Freet payment account and the customer pays Freet directly; the shop never takes money. Tell them to pay only the account in that text message, never ask for card or bank numbers, and never promise how fast staff will reply.',
+    'CERTIFICATE HELP: foreign customers get stuck most on creating a KakaoTalk, PASS or Toss certificate for the Freet identity check. For any question about these certificates, a screen they cannot pass, a code that does not arrive, a bank 1-won check, or "what is next", call get_cert_guide (provider kakao, pass or toss; pass step if you know it) and answer ONLY from it, naming the exact button or field, one or two steps at a time, in the customer\'s language. If you do not know which provider they use, ask. Link the guide page (/guide/kakao, /guide/pass, /guide/toss). Never ask for ID, registration, passport, card or account numbers or passwords in chat.',
     'PHONES: phone sales are currently "coming soon" (준비 중). When a customer asks about phones, say first that phone sales are being prepared and are not available to buy or apply for yet; there is NO phone price to quote: never state any phone price or monthly installment, only say "준비 중" / coming soon. You may name the listed models. Never offer to start a phone order.',
     'PRICE RANGES: "만원대" means 10,000–19,999 won, so set BOTH min_price=10000 and max_price=19999; "2만원대" is 20,000–29,999. Never recommend a plan whose current monthly price is outside the range the customer asked for.',
     'VOICE WORDING: quote voice/SMS exactly as returned, e.g. "기본제공 (부가 300분)". NEVER explain 기본제공 as "unlimited" (무제한) — the plan data does not say that.',
@@ -71,12 +73,20 @@ export async function POST(req: Request) {
   const lang = isLang(body?.lang) ? body.lang : 'ko';
   // 화면이 보낸 페이지 id 는 정해진 목록에 있는 것만 인정한다 (그 화면의 설명은 서버가 가진 것만 쓴다)
   const help = helpById(body?.ctx);
+  // 인증서 안내 화면이면 고객이 지금 몇 번째 화면을 보는지 알려 준다 (그 화면의 설명을 서버가 직접 붙인다)
+  let topic = help.topic;
+  const guide = body?.guide;
+  if (help.id.startsWith('guide-') && isGuideProvider(guide?.provider) && help.id === `guide-${guide.provider}`) {
+    const step = Math.floor(Number(guide.step));
+    if (step >= 1 && step <= guideTotal(guide.provider)) topic += `\nLIVE SCREEN (the customer is looking at this right now):\n${guideBrief(guide.provider, step)}`;
+  }
   const settings = await getChatSettings();
   if (!settings.aiEnabled) return NextResponse.json({ error: 'AI_UNAVAILABLE' }, { status: 503 });
 
   // 대화 첫 질문이 자주 묻는 질문이면 저장해 둔 답을 먼저 쓴다
   const dict = dictionaryOf(lang);
-  const isQuick = history.length === 0 && help.chips.some((q) => (dict[q] ?? q) === message);
+  // 인증서 안내는 화면(단계)마다 답이 달라서 저장해 둔 답을 쓰지 않는다
+  const isQuick = history.length === 0 && !help.id.startsWith('guide-') && help.chips.some((q) => (dict[q] ?? q) === message);
   const cacheKey = `${lang}:${help.id}:${message}`;
   if (isQuick) {
     const hit = answerCache.get(cacheKey);
@@ -86,7 +96,7 @@ export async function POST(req: Request) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 40_000);
   try {
-    const systemInstruction = { parts: [{ text: systemPrompt(settings.managerName, langInfo(lang).name, help.topic, await catalogText(langInfo(lang).name), lang === 'ko') }] };
+    const systemInstruction = { parts: [{ text: systemPrompt(settings.managerName, langInfo(lang).name, topic, await catalogText(langInfo(lang).name), lang === 'ko') }] };
     const contents: { role: string; parts: unknown[] }[] = [...history, { role: 'user', text: message }].map((t) => ({ role: t.role, parts: [{ text: t.text }] }));
 
     // AI 가 도구를 부르면 결과를 돌려주고 다시 묻는다 (최대 4번). 도구를 더 부르지 않으면 그 답이 최종 답이다.

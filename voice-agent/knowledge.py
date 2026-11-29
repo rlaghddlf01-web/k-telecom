@@ -55,6 +55,26 @@ def report_urgent(type_: str, summary: str, contact: str = "") -> str:
         return "담당자에게 전달하지 못했습니다. 고객에게 홈페이지 1:1 상담문의를 남기도록 안내하세요."
 
 
+def get_cert_guide(provider: str, step: int = 0) -> str:
+    """인증서(카카오톡·PASS·토스) 만들기 화면별 안내: 홈페이지 서버의 같은 도구에서 받는다."""
+    base = os.environ.get("VOICE_TOOL_URL", "https://k-telecom.vercel.app/api/voice/tool")
+    args: dict = {"provider": provider}
+    if step:
+        args["step"] = step
+    payload = json.dumps({"name": "get_cert_guide", "args": args, "audience": "foreign"}).encode("utf-8")
+    req = urllib.request.Request(
+        base,
+        data=payload,
+        headers={"content-type": "application/json", "x-voice-secret": os.environ["VOICE_TOOL_SECRET"]},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=15) as res:
+            return json.loads(res.read().decode("utf-8")).get("result", "")
+    except Exception as err:
+        log.warning("get_cert_guide failed: %s", type(err).__name__)
+        return "안내를 불러오지 못했습니다. 홈페이지의 인증서 안내 화면을 보도록 알려 주세요."
+
+
 def refresh() -> bool:
     """홈페이지에서 최신 내용을 받아 메모리와 파일에 저장한다. 실패하면 기존 내용을 그대로 쓴다."""
     global _DATA

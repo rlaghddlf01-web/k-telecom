@@ -7,6 +7,7 @@ import { KAKAO_GUIDE, PASS_GUIDE } from '@/lib/guides/cert/certGuideData';
 import { CERT_NOTE, CERT_OTHER_GUIDE, CERT_PREP, CERT_PREP_TITLE, CERT_TOSS_LINK } from '@/lib/guides/cert/certGuideStrings';
 import { cn } from '@/lib/cn';
 import { useT } from '@/components/LangProvider';
+import { useGuideStep } from '@/components/guideStep';
 import { CertSlideFrame, KAKAO_THEME, PASS_THEME } from './CertSlideFrame';
 import { useCertText, useIsRtl } from './useCertText';
 
@@ -22,6 +23,7 @@ export default function CertGuide({ kind }: { kind: CertKind }) {
   const name = kind === 'kakao' ? 'KakaoTalk' : 'PASS';
   const [current, setCurrent] = useState(0);
   const slides = guide.slides;
+  useGuideStep(kind, current, slides.length);
   const slide = slides[current];
   const go = (d: number) => setCurrent((c) => Math.min(slides.length - 1, Math.max(0, c + d)));
   let chapterIdx = 0;

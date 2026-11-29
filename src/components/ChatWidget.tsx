@@ -165,7 +165,7 @@ export default function ChatWidget({ managerName, managerRole, intro, teaser, av
       const res = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ message: text, history: messages.slice(-10).map(({ role, text }) => ({ role, text })), lang, ctx: help.id }),
+        body: JSON.stringify({ message: text, history: messages.slice(-10).map(({ role, text }) => ({ role, text })), lang, ctx: help.id, ...(help.id.startsWith('guide-') && window.__ktelGuide ? { guide: window.__ktelGuide } : {}) }),
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && typeof data.answer === 'string') {

@@ -11,6 +11,7 @@ import {
 } from '@/lib/content/load';
 import { DEDICATED_PAGES } from '@/lib/content/pageIndex';
 import { reportUrgent } from '@/lib/server/urgent';
+import { guideBrief, isGuideProvider } from '@/lib/guides/guideBrief';
 import { dictionaryOf } from '@/lib/dictionaries';
 import { PAGES, type Block } from '@/lib/pages';
 import { PHONE_EXTRAS, PHONE_INCLUDES, PHONE_POLICY } from '@/lib/phoneExtras';
@@ -98,6 +99,19 @@ export const TOOL_DECLARATIONS = [
     name: 'search_faq',
     description: 'Search the frequently asked questions (sign-up documents, activation, number porting, self-activation, plan changes, cancellation, payment, eSIM, bundles, etc.).',
     parameters: { type: 'OBJECT', properties: { keyword: { type: 'STRING', description: 'Korean keyword or short question' } }, required: ['keyword'] },
+  },
+  {
+    name: 'get_cert_guide',
+    description:
+      'Get the screen-by-screen guide for creating a Korean digital certificate (needed for Freet self-activation identity check): kakao (KakaoTalk certificate), pass (PASS certificate) or toss (Toss certificate). Foreign customers get stuck here most. Returns Korean text with every screen: step number, chapter, and exactly what to tap or type. Call it whenever the customer asks about KakaoTalk/PASS/Toss certificates, is stuck on a screen, or asks what comes next; pass step when you know which screen they are on. Then explain in the customer\'s language, one or two steps at a time, and link the guide page.',
+    parameters: {
+      type: 'OBJECT',
+      properties: {
+        provider: { type: 'STRING', description: 'kakao, pass or toss' },
+        step: { type: 'NUMBER', description: 'Screen number the customer is on (1-based), or omit for the whole guide' },
+      },
+      required: ['provider'],
+    },
   },
   {
     name: 'report_urgent',
@@ -433,6 +447,11 @@ export async function runTool(name: string, args: Args, ctx: Ctx = { korean: tru
         return await getPhoneDetail(args);
       case 'search_faq':
         return await searchFaq(args, ctx);
+      case 'get_cert_guide': {
+        if (!isGuideProvider(args.provider)) return 'provider 는 kakao, pass, toss 중 하나여야 합니다.';
+        const step = Number(args.step);
+        return guideBrief(args.provider, Number.isFinite(step) ? Math.floor(step) : undefined);
+      }
       case 'report_urgent':
         return await reportUrgent(args);
       default:

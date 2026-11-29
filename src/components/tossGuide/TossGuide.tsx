@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { TOSS_CHAPTERS, TOSS_GUIDE_STEPS } from '@/lib/guides/toss/tossGuideData';
 import { cn } from '@/lib/cn';
+import { useGuideStep } from '@/components/guideStep';
 import { TossSlideFrame } from './TossSlideFrame';
 import { useIsRtl, useTossText } from './useTossText';
 
@@ -16,6 +17,7 @@ export default function TossGuide() {
   const rtl = useIsRtl();
   const [current, setCurrent] = useState(0);
   const slides = TOSS_GUIDE_STEPS;
+  useGuideStep('toss', current, slides.length);
   const slide = slides[current];
   const go = (d: number) => setCurrent((c) => Math.min(slides.length - 1, Math.max(0, c + d)));
   const chapter = TOSS_CHAPTERS[slide.chapter];
