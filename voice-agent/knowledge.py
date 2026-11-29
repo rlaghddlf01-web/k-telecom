@@ -75,6 +75,23 @@ def get_cert_guide(provider: str, step: int = 0) -> str:
         return "안내를 불러오지 못했습니다. 홈페이지의 인증서 안내 화면을 보도록 알려 주세요."
 
 
+def get_signup_status(phone: str) -> str:
+    """가입 진행 단계 조회: 고객이 스스로 말한 번호로 홈페이지 서버의 같은 도구에서 단계 이름만 받는다."""
+    base = os.environ.get("VOICE_TOOL_URL", "https://k-telecom.vercel.app/api/voice/tool")
+    payload = json.dumps({"name": "get_signup_status", "args": {"phone": phone}, "audience": "foreign"}).encode("utf-8")
+    req = urllib.request.Request(
+        base,
+        data=payload,
+        headers={"content-type": "application/json", "x-voice-secret": os.environ["VOICE_TOOL_SECRET"]},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=15) as res:
+            return json.loads(res.read().decode("utf-8")).get("result", "")
+    except Exception as err:
+        log.warning("get_signup_status failed: %s", type(err).__name__)
+        return "진행 상황을 조회하지 못했습니다. 직원이 확인해 드린다고 안내하세요."
+
+
 def refresh() -> bool:
     """홈페이지에서 최신 내용을 받아 메모리와 파일에 저장한다. 실패하면 기존 내용을 그대로 쓴다."""
     global _DATA

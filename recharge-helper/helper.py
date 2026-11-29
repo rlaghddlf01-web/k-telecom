@@ -230,7 +230,7 @@ EXTRACT_SELFOPEN_JS = """() => {
 }"""
 
 
-def sync_selfopen(page) -> None:
+def sync_selfopen(page, optins: dict | None = None) -> None:
     """판매점 '온라인 셀프개통 현황'(최근 7일)을 읽어 새 개통 건을 사이트에 올리고, 새 건의 고객에게 개통 안내 문자를 보낸다.
     읽기만 하고 판매점 화면의 어떤 것도 바꾸지 않는다."""
     page.goto(SELFOPEN_URL, wait_until="domcontentloaded")
@@ -267,12 +267,106 @@ def sync_selfopen(page) -> None:
             results[r["orderNo"]] = "연락처없음"
             print("  → 연락처가 없어 안내 문자를 보내지 않았습니다.")
             continue
-        text = sms_text("opened", "", shown)  # 셀프개통 내역에는 고객 언어가 없어 한국어+영어로 보낸다
+        # 문자 알림을 신청한 고객이면 그 나라 말로, 아니면(언어를 모르니) 한국어+영어로 보낸다
+        opt = (optins or {}).get(contact)
+        text = sms_text("opened", opt["lang"] if opt else "", shown)
         err = send_sms(contact, text, SMS_OPENED_TITLE)
+        if opt and not err:
+            post_json("/api/optin/worker", {"id": opt["id"], "stage": "opened"})
         results[r["orderNo"]] = "ok" if not err else err[:60]
         print("  → 개통 안내 문자를 " + ("보냈습니다." if not err else f"보내지 못했습니다 ({err})."))
     if results:
         post_json("/api/selfopen/worker", {"sms": results})
+
+
+def now() -> str:
+    return time.strftime("%H:%M:%S")
+
+
+STAGE_ORDER = ["applied", "approved", "shipping", "opened"]
+STAGE_TITLE = "[케이텔레콤] 가입 진행 안내"
+seen_status: set[str] = set()
+
+
+def get_optins() -> dict:
+    """문자 알림을 신청한 고객 {번호: {id, lang, stages}}"""
+    req = urllib.request.Request(f"{SITE_URL}/api/optin/worker", headers={"x-worker-secret": SECRET})
+    with urllib.request.urlopen(req, timeout=30) as res:
+        rows = json.loads(res.read().decode("utf-8")).get("optins", [])
+    return {re.sub(r"\D", "", r["phone"]): r for r in rows}
+
+
+def stage_from_status(status: str) -> str:
+    """판매점 접수현황의 상태 글자 → 단계. 모르는 글자는 "신청 접수"로 보고, 새 글자는 화면에 찍어 두어 나중에 맞춘다."""
+    if status not in seen_status:
+        seen_status.add(status)
+        print(f"  (접수현황 상태 글자: {status!r})")
+    if "배송" in status or "발송" in status or "출고" in status:
+        return "shipping"
+    if "승인" in status:
+        return "approved"
+    return "applied"
+
+
+def sync_applications(page, optins: dict) -> None:
+    """판매점 "온라인접수현황"(최근 14일)에서 문자 알림을 신청한 고객의 단계를 찾아, 새 단계마다 그 나라 말로 문자를 보낸다. 읽기만 한다."""
+    if not optins:
+        return
+    page.goto("https://partner.freet.co.kr/view/join/gaipReqList.jsp", wait_until="domcontentloaded")
+    if page.locator("select[name=start_year]").count() == 0:
+        print(f"[{now()}] 접수현황: 로그인이 풀려 있어 건너뜁니다.")
+        return
+    start = time.localtime(time.time() - 14 * 86400)
+    page.select_option("select[name=start_year]", str(start.tm_year))
+    page.select_option("select[name=start_mon]", f"{start.tm_mon:02d}")
+    page.select_option("select[name=start_day]", f"{start.tm_mday:02d}")
+    page.locator("input[name=sbm]").click()
+    page.wait_for_load_state("domcontentloaded")
+    page.wait_for_timeout(2000)
+    table = page.evaluate(
+        """() => {
+          const t = [...document.querySelectorAll("table")].find(t => [...t.querySelectorAll("th")].some(th => th.innerText.includes("주문번호")));
+          if (!t) return null;
+          const heads = [...t.querySelectorAll("th")].map(th => th.innerText.trim().replace(/\\s+/g, " "));
+          const rows = [...t.querySelectorAll("tr")].map(tr => [...tr.children].map(td => td.innerText.trim().replace(/\\s+/g, " "))).filter(c => c.length === heads.length && /^\\d+$/.test(c[0]));
+          return { heads, rows };
+        }"""
+    )
+    if not table:
+        return
+    heads = table["heads"]
+    idx = {name: heads.index(name) for name in ("주문번호", "주문자 연락번호", "상태") if name in heads}
+    if len(idx) < 3:
+        print("  (접수현황 표의 열 이름이 달라 건너뜁니다)")
+        return
+    for cells in table["rows"]:
+        contact = re.sub(r"\D", "", cells[idx["주문자 연락번호"]])
+        opt = optins.get(contact)
+        if not opt:
+            continue
+        target = stage_from_status(cells[idx["상태"]])
+        sent = set(opt.get("stages", []))
+        # 앞 단계를 건너뛰었으면 문자는 보내지 않고 기록만 해 둔다 (지난 단계 문자를 한꺼번에 보내지 않는다)
+        for s in STAGE_ORDER[: STAGE_ORDER.index(target)]:
+            if s not in sent:
+                post_json("/api/optin/worker", {"id": opt["id"], "stage": s})
+                sent.add(s)
+        if target in sent:
+            continue
+        print(f"[{now()}] 문자 알림 신청 고객 단계: {target}")
+        err = send_sms(contact, sms_text(target, opt["lang"]), STAGE_TITLE)
+        print("  → 안내 문자를 " + ("보냈습니다." if not err else f"보내지 못했습니다 ({err})."))
+        if not err:
+            post_json("/api/optin/worker", {"id": opt["id"], "stage": target})
+            sent.add(target)
+            opt["stages"] = list(sent)
+
+
+def sync_progress(page) -> None:
+    """접수현황(신청·승인·유심 발송)과 개통 현황을 차례로 읽고, 문자 알림을 신청한 고객에게 단계 문자를 보낸다"""
+    optins = get_optins()
+    sync_applications(page, optins)
+    sync_selfopen(page, optins)
 
 
 def auto_main() -> None:
@@ -294,7 +388,7 @@ def auto_main() -> None:
                     if time.time() - last_sync > 600:  # 10분마다 셀프개통 현황을 가져온다
                         last_sync = time.time()
                         try:
-                            sync_selfopen(page)
+                            sync_progress(page)
                         except Exception as e:
                             print(f"[{time.strftime('%H:%M:%S')}] 셀프개통 현황 가져오기 오류: {type(e).__name__}: {str(e).splitlines()[0] if str(e) else ''}")
                     errors = 0

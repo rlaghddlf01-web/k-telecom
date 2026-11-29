@@ -142,6 +142,11 @@ async def main() -> None:
         return await asyncio.to_thread(knowledge.get_cert_guide, provider, step)
 
     @agent.tool
+    async def get_signup_status(phone: str) -> str:
+        """How far a customer's Freet sign-up has progressed (applied, approved, SIM shipped, activated), only for customers who signed up for the progress text messages on the website. Call it only when the caller asks about their sign-up progress and tells you their own Korean mobile number (010...); never ask for any other personal data and never repeat the number back. Returns Korean text with stage names only: explain it in the caller's language and never promise a time."""
+        return await asyncio.to_thread(knowledge.get_signup_status, phone)
+
+    @agent.tool
     async def report_urgent(type: str, summary: str, contact: str = "", source: str = "phone") -> str:
         """Alert the shop owner about an urgent problem: type is usim_not_delivered, usim_not_recognized or other_urgent; summary is one or two Korean sentences without any ID, card or account numbers; contact is a phone number only if the caller volunteered it. Call at most once per problem. Returns Korean text telling you what to say."""
         return await asyncio.to_thread(knowledge.report_urgent, type, summary, contact)

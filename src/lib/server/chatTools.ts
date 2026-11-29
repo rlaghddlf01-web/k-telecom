@@ -12,6 +12,7 @@ import {
 import { DEDICATED_PAGES } from '@/lib/content/pageIndex';
 import { reportUrgent } from '@/lib/server/urgent';
 import { guideBrief, isGuideProvider } from '@/lib/guides/guideBrief';
+import { statusByPhone } from '@/lib/server/optinStore';
 import { dictionaryOf } from '@/lib/dictionaries';
 import { PAGES, type Block } from '@/lib/pages';
 import { PHONE_EXTRAS, PHONE_INCLUDES, PHONE_POLICY } from '@/lib/phoneExtras';
@@ -99,6 +100,12 @@ export const TOOL_DECLARATIONS = [
     name: 'search_faq',
     description: 'Search the frequently asked questions (sign-up documents, activation, number porting, self-activation, plan changes, cancellation, payment, eSIM, bundles, etc.).',
     parameters: { type: 'OBJECT', properties: { keyword: { type: 'STRING', description: 'Korean keyword or short question' } }, required: ['keyword'] },
+  },
+  {
+    name: 'get_signup_status',
+    description:
+      'Look up how far a customer\'s Freet sign-up has progressed (applied, approved, SIM shipped, activated) for customers who signed up for the progress text notifications on the how-to-sign-up page. Use ONLY when the customer asks about the progress of their sign-up AND gives their own Korean mobile number (010...) themselves; never ask for any other personal data and never repeat the number back. Returns only stage names. Explain in the customer\'s language and never promise a time. If no record exists, tell them to sign up for the text notification on the how-to-sign-up page and to use the same number on the Freet sign-up screen.',
+    parameters: { type: 'OBJECT', properties: { phone: { type: 'STRING', description: 'The Korean mobile number the customer told you, digits only or with hyphens' } }, required: ['phone'] },
   },
   {
     name: 'get_cert_guide',
@@ -447,6 +454,11 @@ export async function runTool(name: string, args: Args, ctx: Ctx = { korean: tru
         return await getPhoneDetail(args);
       case 'search_faq':
         return await searchFaq(args, ctx);
+      case 'get_signup_status': {
+        const digits = String(args.phone ?? '').replace(/\D/g, '');
+        if (!/^010\d{8}$/.test(digits)) return '010으로 시작하는 휴대폰 번호 11자리가 필요합니다. 고객에게 번호를 다시 알려 달라고 하세요.';
+        return await statusByPhone(digits);
+      }
       case 'get_cert_guide': {
         if (!isGuideProvider(args.provider)) return 'provider 는 kakao, pass, toss 중 하나여야 합니다.';
         const step = Number(args.step);

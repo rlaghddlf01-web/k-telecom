@@ -2,6 +2,9 @@ import { Suspense } from 'react';
 import PageShell from '@/components/PageShell';
 import { pageMeta } from '@/lib/pageMeta';
 import ApplyForm from '@/components/ApplyForm';
+import NotifyOptin from '@/components/NotifyOptin';
+import { NOTIFY_TEXTS } from '@/lib/notifyOptin';
+import { ExtraDict } from '@/components/LangProvider';
 import SampleNotice from '@/components/SampleNotice';
 import { getContentPage, getPlans } from '@/lib/content/load';
 import PageBlocks from '@/components/PageBlocks';
@@ -26,7 +29,7 @@ async function ApplyPage({ searchParams }: { searchParams?: Promise<{ plan?: str
   const picked = plans.find((p) => p.id === planId);
   // 아래에 붙이는 셀프개통 안내는 /plans/self 페이지의 내용을 그대로 쓴다 (관리자에서 고친 내용도 같이 반영)
   const guide = await getContentPage('/plans/self');
-  await primeTranslations([...WAYS, '셀프개통 안내', ...(guide ? blockTexts(guide.blocks) : [])]);
+  const extra = await primeTranslations([...WAYS, ...NOTIFY_TEXTS, '셀프개통 안내', ...(guide ? blockTexts(guide.blocks) : [])]);
 
   return (
     <PageShell
@@ -44,6 +47,9 @@ async function ApplyPage({ searchParams }: { searchParams?: Promise<{ plan?: str
           </p>
         </div>
       </div>
+      <ExtraDict extra={extra}>
+        <NotifyOptin />
+      </ExtraDict>
       <SampleNotice />
       <Suspense fallback={null}>
         <ApplyForm plans={plans} />
