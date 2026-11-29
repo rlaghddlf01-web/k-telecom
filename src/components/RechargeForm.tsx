@@ -109,7 +109,7 @@ export default function RechargeForm({ plan }: { plan?: RechargePlan }) {
           {kind === 'data' && plan && planValue && (
             <ChoiceCard key="from-plan" value={planValue} picked={picked} onPick={setPicked}>
               <span className="block text-[11px] font-extrabold text-brand">{plan.network}</span>
-              <span className="block text-sm font-black text-slate-900">{plan.name}</span>
+              <span className="block text-sm font-black text-slate-900">{t(plan.name)}</span>
               <span className="mt-1 block text-lg font-black text-brand">{plan.price.toLocaleString('ko-KR')}원</span>
               <span className="mt-2 block text-xs font-medium text-slate-600">{t('30일 이용')}</span>
             </ChoiceCard>

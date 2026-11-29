@@ -7,11 +7,12 @@ import SampleNotice from '@/components/SampleNotice';
 import { won } from '@/lib/plans';
 import { planNote, planText } from '@/lib/planText';
 import { getPlan, getPlans } from '@/lib/content/load';
-import { t, withLang } from '@/lib/i18n';
+import { setLang, t, withLang } from '@/lib/i18n';
+import { isLang } from '@/lib/langs';
 import { primeTranslations } from '@/lib/server/prime';
 
 interface Props {
-  params: Promise<{ id: string }>;
+  params: Promise<{ id: string; lang: string }>;
 }
 
 // 관리자에서 새 요금제를 등록하면 미리 만들어 두지 않은 주소도 열려야 하므로 dynamicParams 를 막지 않는다.
@@ -20,9 +21,10 @@ export async function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { id } = await params;
+  const { id, lang } = await params;
+  if (isLang(lang)) setLang(lang);
   const plan = await getPlan(id);
-  return plan ? { title: `${plan.name} | K-Telecom` } : {};
+  return plan ? { title: `${t(plan.name)} | K-Telecom` } : {};
 }
 
 async function PlanDetailPage({ params }: Props) {
