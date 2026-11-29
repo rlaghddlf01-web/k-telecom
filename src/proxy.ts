@@ -8,6 +8,10 @@ import { DEFAULT_LANG, isLang } from '@/lib/langs';
  * 파일은 모두 app/[lang] 아래에 있으므로, 언어가 없는 주소는 내부적으로 /ko 로 보내서 처리한다.
  */
 export function proxy(req: NextRequest) {
+  // 프리티 가입 화면 중계 주소로 들어온 요청은 언어 규칙을 거치지 않는다 (next.config.ts 의 rewrite 가 처리)
+  const relayHost = process.env.NEXT_PUBLIC_FREET_RELAY_HOST;
+  if (relayHost && req.headers.get('host') === relayHost) return NextResponse.next();
+
   const { pathname } = req.nextUrl;
   const first = pathname.split('/')[1];
 
