@@ -120,7 +120,7 @@ export default function RechargeForm({ plan }: { plan?: RechargePlan }) {
                   <span className="block text-sm font-black text-slate-900">{t(p.title)}</span>
                   <span className="mt-1 block text-lg font-black text-brand">{p.price.toLocaleString('ko-KR')}원</span>
                   <span className="mt-2 block space-y-0.5 text-xs font-medium text-slate-600">
-                    {p.data && <span className="block font-bold text-slate-800">{p.data}</span>}
+                    {p.data && <span className="block font-bold text-slate-800">{t(p.data)}</span>}
                     <span className="block">{t('30일 이용')}</span>
                     {p.extra?.map((line) => <span key={line} className="block">{t(line)}</span>)}
                   </span>
