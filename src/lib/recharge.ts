@@ -5,17 +5,26 @@
  */
 export const RECHARGE_PREFIX = '[충전요청:';
 
-export const DATA_PRODUCTS = [
-  '선불데이터 300M (33,000원)',
-  '선불데이터 안심 (36,000원)',
-  '선불데이터 안심 15G+ (39,000원)',
-  '선불데이터 1.2G (38,000원)',
-  '선불데이터 2.2G (45,000원)',
-  '선불데이터 3.5G (49,900원)',
-  '선불데이터 6.5G (55,000원)',
-  '선불데이터 11G (59,900원)',
-  '선불데이터 100G (66,000원)',
-] as const;
+/**
+ * 데이터 충전 상품. `data` 는 상품 이름에 적힌 용량이고, `extra` 는 사이트 선불 요금제 정보(plans.ts)에 같은 이름·같은 가격으로
+ * 이미 있는 상품에만 넣었다. 그 밖의 항목은 판매점 화면에서 확인되기 전까지 지어서 채우지 않는다.
+ */
+export const DATA_PRODUCT_INFO: readonly { title: string; price: number; data?: string; extra?: string[] }[] = [
+  { title: '선불데이터 300M', price: 33000, data: '300MB' },
+  { title: '선불데이터 안심', price: 36000 },
+  { title: '선불데이터 안심 15G+', price: 39000, data: '15GB', extra: ['음성·문자 기본제공'] },
+  { title: '선불데이터 1.2G', price: 38000, data: '1.2GB' },
+  { title: '선불데이터 2.2G', price: 45000, data: '2.2GB' },
+  { title: '선불데이터 3.5G', price: 49900, data: '3.5GB' },
+  { title: '선불데이터 6.5G', price: 55000, data: '6.5GB' },
+  { title: '선불데이터 11G', price: 59900, data: '11GB + 매일 2GB + 3Mbps', extra: ['음성·문자 기본제공 (부가 300분)'] },
+  { title: '선불데이터 100G', price: 66000, data: '100GB + 5Mbps', extra: ['음성·문자 기본제공 (부가 300분)'] },
+];
+
+/** 접수·관리자 화면에 남는 값: "선불데이터 300M (33,000원)" 꼴 (바꾸면 서버 검증과 관리자 화면이 같이 바뀐다) */
+export const productValue = (p: { title: string; price: number }) => `${p.title} (${p.price.toLocaleString('ko-KR')}원)`;
+
+export const DATA_PRODUCTS = DATA_PRODUCT_INFO.map(productValue);
 
 export const VOICE_AMOUNTS = [5000, 10000, 20000, 30000, 40000, 50000] as const;
 
@@ -33,6 +42,13 @@ export const RECHARGE_TEXTS = [
   '상품',
   '충전 금액',
   '선택해 주세요',
+  '30일 이용',
+  '음성 잔액',
+  '음성 통화 잔액으로 충전됩니다',
+  '선택한 상품',
+  '상품별 자세한 데이터·통화 제공량은 채팅으로 문의해 주세요.',
+  '음성·문자 기본제공',
+  '음성·문자 기본제공 (부가 300분)',
   '충전 요청 개인정보(휴대폰 번호) 수집·이용에 동의합니다. 충전 안내 문자를 보내는 데만 쓰입니다.',
   '충전 요청하기',
   '충전 요청이 접수되었습니다',
@@ -43,5 +59,5 @@ export const RECHARGE_TEXTS = [
   '문자가 오지 않으면 번호가 맞는지 확인한 뒤 다시 요청하거나 채팅으로 문의해 주세요.',
   '전송 중...',
   '전송에 실패했습니다. 잠시 후 다시 시도해 주세요.',
-  ...DATA_PRODUCTS,
+  ...DATA_PRODUCT_INFO.map((p) => p.title),
 ];

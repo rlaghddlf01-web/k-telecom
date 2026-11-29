@@ -25,7 +25,7 @@ const DATA_NEEDS: { value: number; label: string }[] = [
   { value: 999, label: '무제한' },
 ];
 
-const PAGE_SIZE = 12;
+const PAGE_SIZE = 30; // 데스크톱은 한 줄에 3개 → 세로 10줄
 
 /** 페이지 번호가 많아도 한 줄에 들어가도록 처음·끝·현재 주변만 보여 준다 (0 은 줄임표) */
 function pageWindow(current: number, total: number): number[] {

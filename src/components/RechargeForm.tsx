@@ -4,13 +4,26 @@ import { useState } from 'react';
 import { CheckCircle2, ShieldAlert } from 'lucide-react';
 import { inputClass } from '@/components/formStyles';
 import { useT } from '@/components/LangProvider';
-import { DATA_PRODUCTS, VOICE_AMOUNTS, type RechargeKind } from '@/lib/recharge';
+import { DATA_PRODUCT_INFO, VOICE_AMOUNTS, productValue, type RechargeKind } from '@/lib/recharge';
 
 type Status = 'idle' | 'sending' | 'done' | 'error';
+
+/** 눌러서 고르는 카드 (라디오 버튼이라 키보드와 화면 낭독기로도 고를 수 있다) */
+function ChoiceCard({ value, onPick, children }: { value: string; onPick: (v: string) => void; children: React.ReactNode }) {
+  return (
+    <label className="block cursor-pointer">
+      <input type="radio" name="item" value={value} required onChange={() => onPick(value)} className="peer sr-only" />
+      <span className="relative block h-full rounded-2xl border-2 border-black/10 bg-white p-4 transition-colors hover:border-brand/60 peer-checked:border-brand peer-checked:bg-rose-50 peer-focus-visible:ring-2 peer-focus-visible:ring-brand/40">
+        {children}
+      </span>
+    </label>
+  );
+}
 
 export default function RechargeForm() {
   const t = useT();
   const [kind, setKind] = useState<RechargeKind>('data');
+  const [picked, setPicked] = useState('');
   const [status, setStatus] = useState<Status>('idle');
   const [error, setError] = useState('');
 
@@ -72,7 +85,10 @@ export default function RechargeForm() {
               type="button"
               role="radio"
               aria-checked={kind === k}
-              onClick={() => setKind(k)}
+              onClick={() => {
+                setKind(k);
+                setPicked('');
+              }}
               className={`rounded-full border px-4 py-2 text-xs font-bold transition-colors ${kind === k ? 'border-brand bg-brand text-white' : 'border-black/10 bg-white text-slate-600 hover:border-brand'}`}
             >
               {t(label)}
@@ -81,15 +97,43 @@ export default function RechargeForm() {
         </div>
       </fieldset>
 
-      <label className="block text-sm font-bold" key={kind}>
-        {kind === 'data' ? t('상품') : t('충전 금액')} <span className="text-brand">*</span>
-        <select name="item" required defaultValue="" className={inputClass}>
-          <option value="" disabled>{t('선택해 주세요')}</option>
+      <fieldset key={kind}>
+        <legend className="text-sm font-bold">
+          {kind === 'data' ? t('상품') : t('충전 금액')} <span className="text-brand">*</span>
+        </legend>
+        <div className={`mt-2 grid gap-3 ${kind === 'data' ? 'sm:grid-cols-2' : 'grid-cols-2 sm:grid-cols-3'}`}>
           {kind === 'data'
-            ? DATA_PRODUCTS.map((p) => <option key={p} value={p}>{t(p)}</option>)
-            : VOICE_AMOUNTS.map((a) => <option key={a} value={a}>{a.toLocaleString('ko-KR')}원</option>)}
-        </select>
-      </label>
+            ? DATA_PRODUCT_INFO.map((p) => (
+                <ChoiceCard key={p.title} value={productValue(p)} onPick={setPicked}>
+                  <span className="block text-sm font-black text-slate-900">{t(p.title)}</span>
+                  <span className="mt-1 block text-lg font-black text-brand">{p.price.toLocaleString('ko-KR')}원</span>
+                  <span className="mt-2 block space-y-0.5 text-xs font-medium text-slate-600">
+                    {p.data && <span className="block font-bold text-slate-800">{p.data}</span>}
+                    <span className="block">{t('30일 이용')}</span>
+                    {p.extra?.map((line) => <span key={line} className="block">{t(line)}</span>)}
+                  </span>
+                </ChoiceCard>
+              ))
+            : VOICE_AMOUNTS.map((a) => (
+                <ChoiceCard key={a} value={String(a)} onPick={setPicked}>
+                  <span className="block text-lg font-black text-brand">{a.toLocaleString('ko-KR')}원</span>
+                  <span className="mt-1 block text-xs font-medium text-slate-600">{t('음성 잔액')}</span>
+                </ChoiceCard>
+              ))}
+        </div>
+        {kind === 'data' && <p className="mt-2 text-xs text-slate-500">{t('상품별 자세한 데이터·통화 제공량은 채팅으로 문의해 주세요.')}</p>}
+        {picked && (
+          <p className="mt-3 rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-slate-800 ring-1 ring-brand/30">
+            {t('선택한 상품')}:{' '}
+            {kind === 'data'
+              ? (() => {
+                  const p = DATA_PRODUCT_INFO.find((x) => productValue(x) === picked);
+                  return p ? `${t(p.title)} (${p.price.toLocaleString('ko-KR')}원)` : picked;
+                })()
+              : `${Number(picked).toLocaleString('ko-KR')}원`}
+          </p>
+        )}
+      </fieldset>
 
       {warning}
       <p className="text-xs text-slate-500">{t('결제 정보나 카드·계좌번호는 이 화면에서 받지 않습니다.')}</p>
