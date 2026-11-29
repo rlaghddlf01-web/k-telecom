@@ -561,7 +561,7 @@ export const PAGES: PageDef[] = [
       },
       {
         type: 'text',
-        heading: '4. 개인정보 제공과 처리 위탁',
+        heading: '4. 개인정보의 제3자 제공',
         paragraphs: [
           '제3자 제공: 프리티(freeT) — 요금제 가입과 선불 충전을 위해 휴대폰 번호 등을 확인합니다. 가입 계약은 이용자와 프리티 사이에서 이루어집니다.',
         ],
