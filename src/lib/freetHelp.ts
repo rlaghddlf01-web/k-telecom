@@ -84,8 +84,9 @@ export const HELP_RUNTIME = `
         var anchor = (el.id && document.querySelector('label[for="' + el.id + '"]')) || el.closest('label') || el;
         for (var i = 0; i < rule.up; i++) if (anchor.parentElement) anchor = anchor.parentElement;
         // 카드가 가로로 늘어선 줄(flex/grid) 안에 끼워 넣으면 카드가 찌그러지므로, 그 줄 바깥으로 올라가서 붙인다
+        // (카드를 감싼 칸이 한 개짜리 flex 일 수도 있어서 칸 수와 상관없이 flex/grid 이면 올라간다. 최대 3번)
         var row = anchor.parentElement;
-        while (row && row !== document.body && /flex|grid/.test(getComputedStyle(row).display) && row.children.length > 1) {
+        for (var hop = 0; hop < 3 && row && row !== document.body && /flex|grid/.test(getComputedStyle(row).display); hop++) {
           anchor = row;
           row = row.parentElement;
         }
