@@ -48,7 +48,7 @@ export default function RechargeForm({ plan }: { plan?: RechargePlan }) {
       }
       setStatus('done');
     } catch (err) {
-      setError(err instanceof Error && err.message !== 'request failed' ? err.message : t('전송에 실패했습니다. 잠시 후 다시 시도해 주세요.'));
+      setError(err instanceof Error && err.message !== 'request failed' ? t(err.message) : t('전송에 실패했습니다. 잠시 후 다시 시도해 주세요.'));
       setStatus('error');
     }
   }
