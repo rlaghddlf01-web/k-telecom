@@ -29,15 +29,15 @@ export const CATEGORIES: Category[] = [
 ];
 
 export const PROCESS_STEPS = [
-  { icon: Globe2, title: '모국어 선택', desc: '내 나라 말로 폰·요금제·인터넷을 고르고 월 납부액을 투명하게 확인합니다.' },
-  { icon: Smartphone, title: '직접 가입(셀프개통)', desc: '프리티 가입 화면에서 직접 가입하고, 토스·네이버 인증서로 본인확인을 합니다.' },
-  { icon: CardSim, title: '유심 도착 후 개통', desc: '유심이 도착하면 휴대폰에 끼워 개통합니다. 인식이 안 되면 안내 페이지를 확인하세요.' },
-  { icon: Truck, title: '배송 및 방문 설치', desc: '단말·유심은 택배로, 인터넷은 전문 기사님이 방문해 설치합니다.' },
+  { icon: Smartphone, title: '셀프개통 신청', desc: '프리티 가입 화면에서 직접 신청합니다. 본인확인은 인증서로 합니다.' },
+  { icon: Globe2, title: '가입 승인', desc: '신청한 내용이 확인되고 가입이 승인됩니다.' },
+  { icon: Truck, title: '유심 배송', desc: '승인되면 유심이 택배로 발송됩니다.' },
+  { icon: CardSim, title: '유심 도착 후 끼우기', desc: '유심이 도착하면 휴대폰에 끼우세요. 인식이 안 되면 안내 페이지를 확인하세요.' },
 ];
 
 export const PAIN_POINTS = [
   { problem: '한국어로만 설명해서 요금제를 이해할 수 없어요', solution: '요금제와 월 납부액을 모국어로 100% 투명하게 확인' },
-  { problem: '신용카드 할부가 안 돼서 현금 일시불을 요구해요', solution: '외국인등록증 기반 24개월 통신요금 합산 분할 청구' },
+  { problem: '한국 휴대폰 인증이 어려워서 개통을 포기했어요', solution: '카카오톡·PASS·토스 인증서 만드는 법을 내 나라 말로 한 장씩 안내' },
   { problem: '이사할 때 인터넷 신청을 포기했어요', solution: '원룸 GiGA 인터넷+TV 1분 신청, 기사님 방문 설치' },
   { problem: '매장에 가서 1시간 넘게 기다려야 해요', solution: '매장 방문 없이 프리티 가입 화면에서 직접 셀프개통' },
 ];

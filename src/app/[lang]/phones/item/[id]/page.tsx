@@ -77,7 +77,7 @@ async function PhoneDetailPage({ params }: Props) {
 
           <dl className="mt-6 divide-y divide-black/5 rounded-2xl ring-1 ring-black/10 text-sm">
             {[
-              ['결제 방식', '외국인등록증 기반 24개월 통신요금 합산 청구'],
+              ['결제 방식', '일시불 (판매 준비 중)'],
               ['초기비용', '0원'],
               ['수령', '택배 발송'],
             ].map(([k, v]) => (

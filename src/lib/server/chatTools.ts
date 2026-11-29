@@ -222,7 +222,7 @@ async function findPhones(a: Args) {
 async function searchPhones(a: Args): Promise<string> {
   const list = await findPhones(a);
   if (list.length === 0) return '조건에 맞는 휴대폰이 없습니다.';
-  return `${soonNote()}휴대폰 ${list.length}개 (월 금액이 낮은 순, 24개월 할부 기준 월 최저가):\n${list.map((p) => `- ${p.title} | ${p.price} | ${p.note}${p.badge ? ` | ${p.badge}` : ''}`).join('\n')}`;
+  return `${soonNote()}휴대폰 ${list.length}개 (판매 준비 중):\n${list.map((p) => `- ${p.title} | ${p.price} | ${p.note}${p.badge ? ` | ${p.badge}` : ''}`).join('\n')}`;
 }
 
 async function getPhoneDetail(a: Args): Promise<string> {

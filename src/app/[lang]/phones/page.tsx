@@ -7,7 +7,7 @@ import { t, withLang } from '@/lib/i18n';
 import { PHONES_COMING_SOON, PHONES_SOON_NOTICE } from '@/lib/phoneStatus';
 import { primeTranslations } from '@/lib/server/prime';
 
-const LEAD = '삼성 갤럭시·애플 아이폰 새 제품과 중고 단말을 24개월 할부로 만나보세요.';
+const LEAD = '삼성 갤럭시·애플 아이폰 단말입니다. 판매는 준비 중이며 일시불로 진행할 예정입니다.';
 
 export const generateMetadata = pageMeta('단말 목록 | K-Telecom', LEAD);
 

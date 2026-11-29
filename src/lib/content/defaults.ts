@@ -40,11 +40,11 @@ export const DEFAULT_BANNERS: Banner[] = [
     link_url: '/#products',
   }),
   banner('hero', 2, 'sky', {
-    eyebrow: '초기비용 0원',
-    title: '기기값 0원\n24개월 분할',
-    description: '외국인등록증만 있으면 신용카드 없이 단말 할부 가능',
-    button_label: '이용 방법',
-    link_url: '/#process',
+    eyebrow: '인증서 걱정 끝',
+    title: '카카오톡·PASS·토스\n인증서 만들기',
+    description: '내 나라 말로 한 장씩 따라 하세요',
+    button_label: '안내 보기',
+    link_url: '/guide/toss',
   }),
   banner('hero', 3, 'rose', {
     eyebrow: '요금제 비교',
@@ -55,10 +55,10 @@ export const DEFAULT_BANNERS: Banner[] = [
   }),
 
   banner('promo', 1, 'orange', {
-    title: '스마트폰 할부',
-    description: '외국인등록증 기반 24개월',
+    title: '스마트폰',
+    description: '판매 준비 중 · 일시불 예정',
     button_label: '자세히 보기',
-    link_url: '/phones/installment',
+    link_url: '/phones',
   }),
   banner('promo', 2, 'blue', {
     title: '알뜰폰 요금제',
@@ -74,11 +74,11 @@ export const DEFAULT_BANNERS: Banner[] = [
   }),
 
   banner('showcase', 1, 'navy', {
-    eyebrow: '외국인 전용 단말 할부',
-    title: '신용카드 없이도\n최신 폰을 내 손에',
-    description: '외국인등록증 기반으로 24개월 통신요금과 합산 청구합니다. 초기비용 부담 없이 시작하세요.',
-    button_label: '할부 안내 보기',
-    link_url: '/phones/installment',
+    eyebrow: '스마트폰 판매 준비 중',
+    title: '최신 폰을\n일시불로 만나보세요',
+    description: '휴대폰 판매는 일시불로 진행할 예정입니다. 시작되면 공지로 안내해 드립니다.',
+    button_label: '단말 보기',
+    link_url: '/phones',
   }),
   // 홈 팝업은 기본으로 띄우지 않는다. 필요하면 관리자 > 배너에서 "팝업" 위치로 등록한다.
 ];

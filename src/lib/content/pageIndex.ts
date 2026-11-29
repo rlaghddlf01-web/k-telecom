@@ -14,7 +14,7 @@ export const DEDICATED_PAGES: PageMeta[] = [
   { path: '/plans', title: '요금제 안내', lead: '통신망, 데이터량, 요금으로 비교하고 나에게 맞는 요금제를 찾아보세요.' },
   { path: '/plans/apply', title: '가입 방법', lead: '요금제를 고른 뒤 프리티 가입 화면에서 직접 가입합니다.' },
   { path: '/plans/esim', title: 'eSIM 안내', lead: '유심을 기다리지 않고 바로 개통하는 eSIM을 안내합니다.' },
-  { path: '/phones', title: '단말 목록', lead: '삼성 갤럭시·애플 아이폰 새 제품과 중고 단말을 24개월 할부로 만나보세요.' },
+  { path: '/phones', title: '단말 목록', lead: '삼성 갤럭시·애플 아이폰 단말입니다. 판매는 준비 중이며 일시불로 진행할 예정입니다.' },
   { path: '/events', title: '이벤트', lead: '진행 중인 혜택과 이벤트를 확인하세요.' },
   { path: '/partnership', title: '제휴 신청', lead: '외국인 대상 통신 상품 공급을 함께할 파트너사를 모십니다.' },
   { path: '/support/notice', title: '공지사항', lead: '' },
