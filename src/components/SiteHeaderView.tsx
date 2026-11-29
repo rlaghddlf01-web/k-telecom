@@ -3,7 +3,7 @@
 import Link from '@/components/LocaleLink';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
-import { Menu, X, Globe, ChevronDown } from 'lucide-react';
+import { Menu, X, Globe, ChevronDown, UserRound } from 'lucide-react';
 import SmartLink from '@/components/SmartLink';
 import type { HeaderSettings, MenuEntry } from '@/lib/content/types';
 import { useLang, useT } from '@/components/LangProvider';
@@ -71,6 +71,16 @@ export default function SiteHeaderView({ header }: { header: HeaderSettings }) {
                 {t(m.label)}
               </SmartLink>
             ))}
+            {/* 마이페이지: 고객센터 바로 옆에서 눈에 띄는 버튼 */}
+            <span className="flex items-center pl-2">
+              <SmartLink
+                href="/mypage"
+                className="inline-flex items-center gap-1.5 rounded-full border-2 border-brand px-4 py-1.5 text-[13px] font-extrabold text-brand transition-colors hover:bg-brand hover:text-white"
+              >
+                <UserRound className="h-4 w-4" />
+                {t('내 가입 정보')}
+              </SmartLink>
+            </span>
           </nav>
 
           <div className="flex items-center gap-2">
@@ -158,6 +168,14 @@ export default function SiteHeaderView({ header }: { header: HeaderSettings }) {
               )}
             </div>
           ))}
+          <SmartLink
+            href="/mypage"
+            onClick={() => setMobile(false)}
+            className="my-3 flex items-center justify-center gap-1.5 rounded-full border-2 border-brand py-2.5 text-sm font-extrabold text-brand"
+          >
+            <UserRound className="h-4 w-4" />
+            {t('내 가입 정보')}
+          </SmartLink>
           <button onClick={() => { setMobile(false); openLanguageGate(); }} className="flex items-center gap-1.5 py-3 text-sm font-bold">
             <Globe className="h-4 w-4" /> {langInfo(lang).name}
           </button>
