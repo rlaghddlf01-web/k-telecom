@@ -10,7 +10,9 @@
 
 import json
 import os
+import re
 import sys
+import time
 import urllib.request
 from pathlib import Path
 
@@ -48,14 +50,14 @@ def safe_click(page, name: str) -> None:
 PHONE_INPUT = "#telNoSub"  # 판매점 충전 화면의 '뒤 8자리 입력' 칸
 
 
-def open_charge_page(page) -> None:
+def open_charge_page(page, url: str = PARTNER_CHARGE_URL) -> None:
     """충전 화면을 연다. 로그인이 안 되어 있으면 사장님이 로그인할 때까지 기다린다."""
     # 판매점 화면은 부속 파일이 끝나지 않아 'load' 가 영영 안 올 때가 있다. 내용(DOM)만 뜨면 진행한다.
-    page.goto(PARTNER_CHARGE_URL, wait_until="domcontentloaded")
+    page.goto(url, wait_until="domcontentloaded")
     if page.locator(PHONE_INPUT).count() == 0:
         print("\n열린 브라우저에서 판매점에 로그인하세요. 로그인이 끝나면 여기서 Enter 를 누르세요.")
         ask("로그인했으면 Enter: ")
-        page.goto(PARTNER_CHARGE_URL, wait_until="domcontentloaded")
+        page.goto(url, wait_until="domcontentloaded")
     try:
         page.wait_for_selector(PHONE_INPUT, timeout=45000)
     except Exception:
@@ -66,16 +68,120 @@ def open_charge_page(page) -> None:
         raise
 
 
-def check_member(page, phone: str) -> str:
-    """번호를 넣고 가입자 확인까지만 한다. 화면의 '고객정보' 칸 글자를 돌려준다."""
-    open_charge_page(page)
+def read_cell(page, label: str) -> str:
+    try:
+        return page.locator(f"tr:has-text('{label}') td").first.inner_text(timeout=3000).strip()
+    except Exception:
+        return ""
+
+
+def lookup(page, phone: str, url: str = PARTNER_CHARGE_URL) -> tuple[str, str]:
+    """번호를 넣고 '폰번호 정보 확인'까지만 한다. (고객정보, 데이터상품) 칸의 글자를 돌려준다."""
+    open_charge_page(page, url)
     page.locator(PHONE_INPUT).fill(phone[3:])
     safe_click(page, "폰번호 정보 확인")
-    page.wait_for_timeout(1500)
+    page.wait_for_timeout(2000)
+    return read_cell(page, "고객정보"), read_cell(page, "데이터상품")
+
+
+def check_member(page, phone: str, url: str = PARTNER_CHARGE_URL) -> str:
+    info, _ = lookup(page, phone, url)
+    return info or "(고객정보가 비어 있습니다. 가입자가 아닐 수 있습니다)"
+
+
+# ---- 자동 모드 (--auto) -------------------------------------------------------------------------
+DATA_URL = "https://partner.freet.co.kr/view/charge/agencyCreditDataM.jsp?account=1"
+SEND_LINK = "freeT 고객 가상계좌 전송"  # 이 버튼과 '폰번호 정보 확인' 말고는 어떤 버튼도 자동으로 누르지 않는다 ('충 전' 은 절대 누르지 않는다)
+NON_MEMBER_WORDS = ("타사", "불가", "가입자가 아")  # 예: "타사 가입자입니다. 충전이 불가한 고객입니다."
+FAIL_WORDS = ("없습니다", "실패", "오류", "불가", "error")
+OK_RE = re.compile(r"(전송|발송).{0,6}(완료|되었|성공)|성공|완료")
+
+
+def send_account(page, ctx) -> str:
+    """'freeT 고객 가상계좌 전송'을 눌러 열리는 팝업의 안내 글(팝업창 알림 + 본문)을 돌려준다. 팝업은 닫는다."""
+    texts: list[str] = []
+
+    def on_dialog(d) -> None:
+        texts.append(d.message)
+        d.accept()
+
+    def on_page(pg) -> None:
+        pg.on("dialog", on_dialog)
+
+    ctx.on("page", on_page)
     try:
-        return page.locator("tr:has-text('고객정보') td").first.inner_text(timeout=4000).strip() or "(고객정보가 비어 있습니다. 가입자가 아닐 수 있습니다)"
+        with ctx.expect_page(timeout=10000) as pi:
+            page.get_by_role("link", name=SEND_LINK).first.click()
+        pop = pi.value
+        pop.wait_for_timeout(3500)
+        try:
+            texts.append(pop.inner_text("body", timeout=2000))
+        except Exception:
+            pass
+        try:
+            pop.close()
+        except Exception:
+            pass
     except Exception:
-        return "(고객정보를 읽지 못했습니다. 화면을 직접 확인하세요)"
+        texts.append("(전송 팝업이 열리지 않았습니다)")
+    finally:
+        ctx.remove_listener("page", on_page)
+    return " ".join(t.strip() for t in texts if t and t.strip())
+
+
+def handle_auto(page, ctx, r: dict) -> None:
+    """요청 한 건을 자동 처리한다. 확실한 경우(가입자 확인 + 전송 성공 문구 / 타사 가입자)만 상태를 바꾸고, 애매하면 '처리 중'으로 두고 사장님께 알린다."""
+    print(f"\n[{time.strftime('%H:%M:%S')}] 번호 {r['phone']} · {r['kind']} · {r['item']}")
+    if r["kind"] != "데이터":
+        print("  → 음성 충전은 아직 자동 처리하지 않습니다. 관리자 화면에서 직접 처리해 주세요. ('처리 중'으로 표시)")
+        api("POST", {"id": r["id"], "status": "contacted"})
+        return
+    info, product = lookup(page, r["phone"], DATA_URL)
+    print(f"  고객정보: {info or '(비어 있음)'} / 데이터상품: {product or '(비어 있음)'}")
+    if any(w in info for w in NON_MEMBER_WORDS):
+        res = api("POST", {"id": r["id"], "status": "cancelled", "notify": True})
+        print("  → 프리티 가입자가 아님: 처리 불가로 기록하고 안내 문자를 " + ("보냈습니다." if res.get("notified") else f"보내지 못했습니다 ({res.get('notifyError')})."))
+        return
+    if not info or info.startswith("(") or not product:
+        print("  → 가입자 정보가 분명하지 않아 전송하지 않았습니다. '처리 중'으로 표시합니다. 화면을 직접 확인해 주세요.")
+        api("POST", {"id": r["id"], "status": "contacted"})
+        return
+    msg = send_account(page, ctx)
+    print(f"  전송 결과 안내: {msg or '(없음)'}")
+    if msg and OK_RE.search(msg) and not any(w in msg for w in FAIL_WORDS):
+        api("POST", {"id": r["id"], "status": "done"})
+        print("  → 가상계좌 문자를 보냈고 완료로 기록했습니다.")
+    else:
+        print("  → 전송이 성공했는지 분명하지 않습니다. '처리 중'으로 표시합니다. 고객 문자 수신 여부를 확인해 주세요.")
+        api("POST", {"id": r["id"], "status": "contacted"})
+
+
+def auto_main() -> None:
+    if not SECRET:
+        sys.exit(".env 에 RECHARGE_WORKER_SECRET 이 비어 있어요 (.env.example 참고)")
+    print("자동 모드: 30초마다 새 충전 요청을 확인해 처리합니다. 끄려면 이 창을 닫거나 Ctrl+C 를 누르세요.")
+    with sync_playwright() as p:
+        ctx = p.chromium.launch_persistent_context(str(PROFILE_DIR), headless=False)
+        page = ctx.pages[0] if ctx.pages else ctx.new_page()
+        page.set_default_timeout(20000)
+        errors = 0
+        try:
+            while True:
+                try:
+                    for r in api("GET").get("rows", []):
+                        handle_auto(page, ctx, r)
+                    errors = 0
+                except Exception as e:
+                    errors += 1
+                    print(f"[{time.strftime('%H:%M:%S')}] 오류({errors}/5): {type(e).__name__}: {str(e).splitlines()[0] if str(e) else ''}")
+                    if errors >= 5:
+                        print("오류가 계속되어 멈춥니다.")
+                        return
+                time.sleep(30)
+        except KeyboardInterrupt:
+            print("\n종료합니다.")
+        finally:
+            ctx.close()
 
 
 def ask(prompt: str) -> str:
@@ -101,7 +207,7 @@ def main() -> None:
         for r in rows:
             print("\n" + "=" * 60)
             print(f"번호: {r['phone']}   종류: {r['kind']}   상품/금액: {r['item']}")
-            info = check_member(page, r["phone"])
+            info = check_member(page, r["phone"], DATA_URL if r["kind"] == "데이터" else PARTNER_CHARGE_URL)
             print(f"프리티 화면 고객정보: {info}")
             print("→ 가입자가 맞으면 화면에서 'freeT 고객 가상계좌 전송' 버튼을 직접 누르세요. (프로그램은 누르지 않습니다)")
             while True:
@@ -128,7 +234,7 @@ def main() -> None:
 
 if __name__ == "__main__":
     try:
-        main()
+        auto_main() if "--auto" in sys.argv else main()
     except Exception as e:  # 창이 바로 닫혀 오류를 못 보는 일이 없도록 멈춘다
         print(f"\n오류로 멈췄습니다: {type(e).__name__}: {str(e).splitlines()[0] if str(e) else ''}")
         ask("창을 닫으려면 Enter: ")
