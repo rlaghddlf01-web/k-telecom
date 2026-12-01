@@ -2,7 +2,9 @@ import { getLang, withLang } from '@/lib/i18n';
 import { ExtraDict } from '@/components/LangProvider';
 import { forKoreanBanners, hiddenForKorean } from '@/lib/content/koFilter';
 import { primeTranslations } from '@/lib/server/prime';
-import { DEFAULT_LANG, SOURCE_LANG } from '@/lib/langs';
+import type { Metadata } from 'next';
+import { DEFAULT_LANG, PUBLIC_LANG_CODES, SOURCE_LANG, isLang, localizePath } from '@/lib/langs';
+import { SITE_URL } from '@/lib/seo';
 import SiteHeader from '@/components/SiteHeader';
 import PromoStrip from '@/components/PromoStrip';
 import PopupBanner from '@/components/PopupBanner';
@@ -107,6 +109,18 @@ async function HomePage() {
       <SiteFooter />
     </>
   );
+}
+
+// 홈 화면의 대표 주소(canonical)와 언어 연결(hreflang): 같은 홈의 다른 언어판끼리만 정확히 연결한다.
+// 원문 화면(/kr)은 검색에서 빠지는 관리자용이라 달지 않는다.
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
+  const { lang } = await params;
+  if (!SITE_URL || !isLang(lang) || lang === SOURCE_LANG) return {};
+  const languages: Record<string, string> = Object.fromEntries(
+    PUBLIC_LANG_CODES.map((code) => [code, `${SITE_URL}${localizePath('/', code)}`]),
+  );
+  languages['x-default'] = `${SITE_URL}${localizePath('/', 'en')}`;
+  return { alternates: { canonical: `${SITE_URL}${localizePath('/', lang)}`, languages } };
 }
 
 export default withLang(HomePage);

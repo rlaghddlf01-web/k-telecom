@@ -8,8 +8,8 @@ import { LangProvider } from '@/components/LangProvider';
 import TrafficTracker from '@/components/TrafficTracker';
 import { dictionaryOf } from '@/lib/dictionaries';
 import { t, setLang } from '@/lib/i18n';
-import { DEFAULT_LANG, PUBLIC_LANG_CODES, SOURCE_LANG, isLang, localizePath } from '@/lib/langs';
-import { INDEXING_ALLOWED } from '@/lib/seo';
+import { DEFAULT_LANG, SOURCE_LANG, isLang } from '@/lib/langs';
+import { INDEXING_ALLOWED, SITE_URL } from '@/lib/seo';
 
 // 관리자에서 바꾼 배너·상품·헤더·푸터가 최대 60초 안에 사이트에 반영되도록 한다.
 // (관리자에서 저장하면 바로 반영되도록 revalidatePath 도 함께 호출한다)
@@ -30,14 +30,33 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   const { lang } = await params;
   if (!isLang(lang)) return {};
   setLang(lang);
-  const languages = Object.fromEntries(PUBLIC_LANG_CODES.map((code) => [code, localizePath('/', code)]));
   // 원문 화면(/kr)은 관리자용이라 검색에 나오지 않게 한다
   const hidden = !INDEXING_ALLOWED || lang === SOURCE_LANG;
+  const title = t('K-Telecom | 외국인 맞춤 통신·인터넷 원스톱');
+  const description = t('스마트폰 단말할부, 알뜰폰 요금제, 인터넷·IPTV를 모국어로 한 번에. K-Telecom 제휴 신청');
   return {
+    // 공유 미리보기 그림 주소를 절대 주소로 만들기 위한 기준 (사이트 주소를 알 때만)
+    ...(SITE_URL ? { metadataBase: new URL(SITE_URL) } : {}),
     robots: hidden ? { index: false, follow: false, nocache: true } : undefined,
-    title: t('K-Telecom | 외국인 맞춤 통신·인터넷 원스톱'),
-    description: t('스마트폰 단말할부, 알뜰폰 요금제, 인터넷·IPTV를 모국어로 한 번에. K-Telecom 제휴 신청'),
-    alternates: lang === SOURCE_LANG ? undefined : { languages },
+    title,
+    description,
+    // 언어 연결(hreflang)은 사이트맵과 홈 화면(page.tsx)에서 정확한 주소로 내보낸다.
+    // 예전에는 여기서 모든 화면에 "홈 주소 모음"을 달아서, 요금제 같은 하위 화면이 홈의 다른 언어판인 것처럼 잘못 알렸다.
+    openGraph: {
+      type: 'website',
+      siteName: 'K-Telecom',
+      title,
+      description,
+      images: [{ url: '/og.png', width: 1200, height: 630, alt: 'K-Telecom' }],
+    },
+    twitter: { card: 'summary_large_image', title, description, images: ['/og.png'] },
+    // 검색 등록 소유확인: 구글 서치콘솔·네이버 서치어드바이저에서 받은 코드를 Vercel 환경변수에 넣으면 자동으로 들어간다
+    verification: {
+      ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ? { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION } : {}),
+      ...(process.env.NEXT_PUBLIC_NAVER_SITE_VERIFICATION
+        ? { other: { 'naver-site-verification': process.env.NEXT_PUBLIC_NAVER_SITE_VERIFICATION } }
+        : {}),
+    },
   };
 }
 
