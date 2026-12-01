@@ -28,9 +28,10 @@ export default function PopularCategories() {
         <span aria-hidden="true" className="absolute right-3 top-1/2 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/15 text-white md:flex">
           <ChevronRight className="h-4 w-4" />
         </span>
-        <ul className={`grid grid-cols-4 gap-x-2 gap-y-5 md:px-6 ${categories.length === 6 ? 'md:grid-cols-6' : 'md:grid-cols-7'}`}>
+        {/* 항목 수가 달라져도(한국어 화면은 5개) 아이콘이 가운데에 모이도록 flex 로 가운데 정렬한다 */}
+        <ul className="flex flex-wrap justify-center gap-x-2 gap-y-5 md:px-6">
           {categories.map(({ label, icon: Icon, href }, i) => (
-            <li key={label}>
+            <li key={label} className={`basis-[calc(25%-0.5rem)] ${categories.length === 6 ? 'md:basis-[calc(100%/6-0.5rem)]' : 'md:basis-[calc(100%/7-0.5rem)]'}`}>
               <Link href={href} className="group flex flex-col items-center gap-3">
                 <span className={`flex h-14 w-14 items-center justify-center md:-mt-14 md:h-[68px] md:w-[68px] rounded-full bg-gradient-to-br ${TONES[i % TONES.length]} text-white ring-4 ring-white shadow-[0_10px_24px_-8px_rgba(0,0,0,0.45)] transition-transform group-hover:-translate-y-1.5`}>
                   <Icon className="h-7 w-7" strokeWidth={1.7} />
