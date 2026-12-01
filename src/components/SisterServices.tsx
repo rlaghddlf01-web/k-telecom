@@ -1,32 +1,18 @@
-import {
-  ArrowRight,
-  Receipt,
-  ShoppingBag,
-  Scale,
-  Clock,
-  DollarSign,
-  ShieldCheck,
-  MessageCircle,
-  Plane,
-  Sparkles,
-} from 'lucide-react';
+import { ArrowRight, Home, Languages, MapPin, ShoppingBag, ShieldCheck, MessageCircle, Plane, Sparkles } from 'lucide-react';
 import { ht } from '@/lib/content/homeText';
 import { getLang } from '@/lib/i18n';
-import { DEFAULT_LANG, type Lang } from '@/lib/langs';
+import { DEFAULT_LANG } from '@/lib/langs';
 
-// 같은 KTRS 가족 서비스(세금 환급 · 중고거래 장터)로 이어 주는 배너.
-// 상대 서비스가 지원하지 않는 언어(세금 환급: 일본어·러시아어)는 영어로 연결한다.
-const TAX_LANGS: readonly Lang[] = ['ko', 'en', 'vi', 'zh', 'th', 'uz', 'km', 'mn', 'ne', 'id', 'my', 'si', 'kk', 'bn', 'ur'];
-
+// 같은 KTRS 가족 서비스(부동산 KTRS Home · 중고거래 장터)로 이어 주는 배너.
+// KTRS Home 은 18개 언어를 모두 지원해서 지금 보는 언어 그대로 연결한다.
 function utm(id: string) {
   return `utm_source=k-telecom&utm_medium=home-banner&utm_campaign=cross-${id}`;
 }
 
 export default function SisterServices() {
   const lang = getLang();
-  const taxLang: Lang = TAX_LANGS.includes(lang) ? lang : 'en';
-  // 현재 K-Telecom 언어(예: /vi -> 베트남어) 그대로 이지택스 메인(/?lang=vi)과 K-Market(/vi?lang=vi)에 직행 연결
-  const taxHref = `https://ktrs-service.vercel.app/?lang=${taxLang}&${utm('tax')}`;
+  // 현재 K-Telecom 언어(예: /vi -> 베트남어) 그대로 KTRS Home(/vi)과 K-Market(/vi?lang=vi)에 직행 연결
+  const homeHref = `https://ktrs-home.vercel.app/${lang === 'kr' ? 'ko' : lang}?${utm('home')}`;
   const marketHref = `https://ktrs-market.vercel.app${lang === DEFAULT_LANG ? '/?lang=ko' : `/${lang}?lang=${lang}`}&${utm('market')}`;
 
   return (
@@ -42,41 +28,41 @@ export default function SisterServices() {
       </div>
 
       <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2 md:gap-5">
-        {/* 1. 좌측: KTRS 세금 환급 (Korea Tax Refund Service) — K-Telecom 화이트 럭셔리 카드 */}
+        {/* 1. 좌측: KTRS Home (동네별 월세·전세 시세와 방 구하기) — K-Telecom 화이트 럭셔리 카드 */}
         <a
-          href={taxHref}
+          href={homeHref}
           target="_blank"
           rel="noopener noreferrer"
-          className="group relative flex h-full flex-col justify-between overflow-hidden rounded-[1.75rem] bg-white p-5 shadow-[0_20px_50px_-30px_rgba(15,20,36,0.42)] ring-1 ring-black/6 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_26px_56px_-24px_rgba(91,79,224,0.32)] hover:ring-[#5b4fe0]/30 md:p-6"
+          className="group relative flex h-full flex-col justify-between overflow-hidden rounded-[1.75rem] bg-white p-5 shadow-[0_20px_50px_-30px_rgba(15,20,36,0.42)] ring-1 ring-black/6 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_26px_56px_-24px_rgba(5,150,105,0.32)] hover:ring-emerald-500/30 md:p-6"
         >
           {/* 상단 포인트 라인 & 은은한 글로우 */}
           <span
             aria-hidden="true"
-            className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#3b82f6] via-[#5b4fe0] to-[#7a5cff]"
+            className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#34d399] via-[#059669] to-[#0ea5a4]"
           />
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full bg-[#5b4fe0]/8 blur-2xl"
+            className="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full bg-emerald-500/10 blur-2xl"
           />
 
           <div>
-            {/* 상단 헤더: 아이콘 타일 + 서비스명 & 법적근거 배지 */}
+            {/* 상단 헤더: 아이콘 타일 + 서비스명 & 시세 배지 */}
             <div className="flex items-start gap-3.5">
-              <span className="flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#3b82f6] to-[#5b4fe0] text-white shadow-[0_10px_22px_-8px_rgba(91,79,224,0.55)]">
-                <Receipt className="h-6 w-6" strokeWidth={1.9} />
+              <span className="flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#34d399] to-[#059669] text-white shadow-[0_10px_22px_-8px_rgba(5,150,105,0.55)]">
+                <Home className="h-6 w-6" strokeWidth={1.9} />
               </span>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#eef2ff] px-2.5 py-0.5 text-[11px] font-extrabold text-[#4338ca]">
-                    {ht('세금 환급')}
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-800">
+                    {ht('방 구하기')}
                   </span>
                   <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-700 ring-1 ring-amber-200/80">
-                    <Scale className="h-3 w-3 text-amber-600" />
-                    <span>{ht('[5년간 최대 1,000만원]')}</span>
+                    <MapPin className="h-3 w-3 text-amber-600" />
+                    <span>{ht('[동네별 월세·전세 시세]')}</span>
                   </span>
                 </div>
                 <p className="mt-1 text-xs font-bold tracking-tight text-slate-400">
-                  Korea Tax Refund Service
+                  KTRS Home
                 </p>
               </div>
             </div>
@@ -84,27 +70,27 @@ export default function SisterServices() {
             {/* 메인 타이틀 & 보충 설명 */}
             <div className="mt-4 text-left">
               <h3 className="text-[17px] font-black leading-snug tracking-tight text-ink md:text-lg">
-                {ht('지나치기 쉬운 세금 환급,')}{' '}
-                <span className="text-[#5b4fe0]">{ht('30초 무료 조회')}</span>
+                {ht('내 예산에 맞는 동네,')}{' '}
+                <span className="text-emerald-600">{ht('시세로 먼저 확인')}</span>
               </h3>
               <p className="mt-1.5 text-xs leading-relaxed text-slate-500 md:text-[13px]">
-                {ht('한국에서 일하며 낸 세금, 외국인 근로자도 평균 184만원 돌려받습니다. 내 나라 말로 지금 바로 확인해 보세요.')}
+                {ht('국토교통부 실거래가로 계산한 동네별 월세·전세 시세를 내 나라 말로 보고, 마음에 드는 동네가 있으면 방 구하기를 신청하세요.')}
               </p>
             </div>
 
             {/* 3대 핵심 혜택 칩 (K-Telecom 소프트 필 스타일) */}
             <div className="mt-3.5 flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
               <span className="inline-flex items-center gap-1 rounded-full bg-soft px-2.5 py-1 text-slate-700">
-                <Clock className="h-3 w-3 text-[#5b4fe0]" />
-                <span>{ht('소요시간 단 30초')}</span>
+                <MapPin className="h-3 w-3 text-emerald-600" />
+                <span>{ht('국토교통부 실거래가 기준')}</span>
               </span>
               <span className="inline-flex items-center gap-1 rounded-full bg-soft px-2.5 py-1 text-slate-700">
-                <DollarSign className="h-3 w-3 text-[#5b4fe0]" />
-                <span>{ht('최대 1,000만원 수령')}</span>
+                <Languages className="h-3 w-3 text-emerald-600" />
+                <span>{ht('18개국어 화면')}</span>
               </span>
               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-emerald-700">
                 <ShieldCheck className="h-3 w-3 text-emerald-600" />
-                <span>{ht('선결제 0원 (100% 후불제)')}</span>
+                <span>{ht('중개보수 나눠 받지 않음')}</span>
               </span>
             </div>
           </div>
@@ -112,10 +98,10 @@ export default function SisterServices() {
           {/* 하단 CTA 바 */}
           <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-3.5">
             <span className="text-[11px] font-semibold text-slate-400 line-clamp-1">
-              {ht('대한민국 국세청 조세특례제한법 제30조 외국인 법적 권리')}
+              {ht('KTRS Home · 외국인 월세·전세 시세와 방 구하기')}
             </span>
-            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-gradient-to-r from-[#3b82f6] to-[#5b4fe0] px-4 py-2 text-xs font-extrabold text-white shadow-[0_8px_18px_-6px_rgba(91,79,224,0.6)] transition-transform group-hover:scale-[1.02]">
-              <span>{ht('환급 알아보기')}</span>
+            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-gradient-to-r from-[#10b981] to-[#059669] px-4 py-2 text-xs font-extrabold text-white shadow-[0_8px_18px_-6px_rgba(5,150,105,0.55)] transition-transform group-hover:scale-[1.02]">
+              <span>{ht('시세 보러 가기')}</span>
               <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
             </span>
           </div>
