@@ -345,20 +345,20 @@ export const PAGES: PageDef[] = [
   {
     path: '/internet',
     title: '원룸 인터넷',
-    lead: '이사하는 날 인터넷이 바로 되도록, 원룸·기숙사 전용 상품을 1분 만에 신청하세요.',
+    lead: '원룸·기숙사 전용 인터넷 상품을 준비하고 있습니다.',
     blocks: [
+      { type: 'notice', text: '인터넷·IPTV 신청은 현재 준비 중입니다. 준비되는 대로 공지로 안내해 드립니다.' },
       {
         type: 'cards',
         items: [
-          { icon: 'wifi', title: 'GiGA 인터넷 + Wi-Fi', desc: '100M / 500M 상품과 Wi-Fi를 함께 제공합니다.' },
-          { icon: 'wrench', title: '전문 기사 방문 설치', desc: '기사님이 방문해 무료로 개통하고 세팅합니다.' },
-          { icon: 'wallet', title: '현금 사은품', desc: '가입 시 현금 사은품을 지원합니다.' },
-          { icon: 'languages', title: '모국어 신청', desc: '언어 걱정 없이 내 나라 말로 신청합니다.' },
+          { icon: 'wifi', title: 'GiGA 인터넷 + Wi-Fi', desc: '100M / 500M 상품과 Wi-Fi를 함께 제공할 예정입니다.' },
+          { icon: 'wrench', title: '전문 기사 방문 설치', desc: '기사님이 방문해 개통하고 세팅할 예정입니다.' },
+          { icon: 'languages', title: '모국어 신청', desc: '언어 걱정 없이 내 나라 말로 신청할 수 있도록 준비 중입니다.' },
         ],
       },
       {
         type: 'steps',
-        heading: '신청 순서',
+        heading: '오픈 후 신청 순서',
         items: [
           { title: '상품 선택', desc: '원룸·기숙사에 맞는 상품을 고릅니다.' },
           { title: '1분 신청', desc: '신청서를 간단히 작성합니다.' },
@@ -371,8 +371,9 @@ export const PAGES: PageDef[] = [
   {
     path: '/internet/iptv',
     title: 'IPTV 결합',
-    lead: '인터넷과 함께 실시간 IPTV까지 한 번에 가입하세요.',
+    lead: '인터넷과 함께 실시간 IPTV까지 한 번에 가입할 수 있도록 준비하고 있습니다.',
     blocks: [
+      { type: 'notice', text: '인터넷·IPTV 신청은 현재 준비 중입니다. 준비되는 대로 공지로 안내해 드립니다.' },
       {
         type: 'cards',
         items: [

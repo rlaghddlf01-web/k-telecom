@@ -28,8 +28,8 @@ function banner(
 
 export const DEFAULT_BANNERS: Banner[] = [
   banner('top_strip', 1, 'violet', {
-    title: '오픈 기념 · 갤럭시 A시리즈 0원폰과 원룸 인터넷 사은품 이벤트 보기',
-    link_url: '/events',
+    title: '프리티 알뜰폰 요금제와 셀프개통 방법 보기',
+    link_url: '/plans/apply',
   }),
 
   banner('hero', 1, 'violet', {
@@ -68,7 +68,7 @@ export const DEFAULT_BANNERS: Banner[] = [
   }),
   banner('promo', 3, 'rose', {
     title: '원룸 인터넷+TV',
-    description: '1분 신청 · 방문 설치',
+    description: '준비 중 · 오픈하면 안내',
     button_label: '자세히 보기',
     link_url: '/internet',
   }),
