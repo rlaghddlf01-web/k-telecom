@@ -142,6 +142,17 @@ export const PLANS: Plan[] = [
 
 export const NETWORKS: Network[] = ['SKT', 'KT', 'LGU+'];
 
+export type Radio = '5G' | 'LTE';
+export const RADIOS: Radio[] = ['5G', 'LTE'];
+
+/**
+ * 5G 요금제인지 LTE 요금제인지. 정책서에서 5G 요금제는 이름에 "(5G)"가 붙거나 "5G"로 시작하고, 관리자에서 등록한 것은 특징 태그에 '5G'를 넣는다.
+ * 이름 끝의 "5G"(예: 데이터안심5G, 일5G+)는 데이터 5GB 라는 뜻이라 5G 망이 아니다.
+ */
+export function radioOf(plan: Pick<Plan, 'name' | 'features'>): Radio {
+  return plan.features.some((f) => f.trim().toUpperCase() === '5G') || /\(5G\)|^5G/i.test(plan.name.trim()) ? '5G' : 'LTE';
+}
+
 export function findPlan(id: string): Plan | undefined {
   return PLANS.find((p) => p.id === id);
 }

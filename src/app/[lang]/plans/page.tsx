@@ -22,6 +22,7 @@ async function PlansPage({ searchParams }: { searchParams?: Promise<{ billing?: 
     ...plans.flatMap((p) => [...p.features, p.badge ?? '', /개월 후 [\d,]+원$/.test(p.promoNote) ? '' : p.promoNote]),
     INFO_LINK,
     '충전하기',
+    '5G/LTE 전체',
     '데이터 선불',
     '음성 선불',
     '음성 선불은 충전한 금액(잔액)만큼 통화·문자를 쓰는 방식입니다. 음성 잔액은 5천 원부터 5만 원까지 충전 요청할 수 있습니다.',

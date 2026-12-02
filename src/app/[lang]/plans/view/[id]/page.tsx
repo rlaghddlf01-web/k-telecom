@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import PageShell from '@/components/PageShell';
 import SampleNotice from '@/components/SampleNotice';
-import { won } from '@/lib/plans';
+import { won, radioOf } from '@/lib/plans';
 import { planNote, planText } from '@/lib/planText';
 import { getPlan, getPlans } from '@/lib/content/load';
 import { setLang, t, withLang } from '@/lib/i18n';
@@ -31,10 +31,11 @@ async function PlanDetailPage({ params }: Props) {
   const { id } = await params;
   const plan = await getPlan(id);
   if (!plan) notFound();
-  await primeTranslations(['충전하기']);
+  await primeTranslations(['충전하기', '5G / LTE 구분']);
 
   const rows: [string, string][] = [
     ['통신망', plan.network],
+    ['5G / LTE 구분', radioOf(plan)],
     ['데이터', planText(plan.dataLabel, t)],
     ['음성통화', planText(plan.voice, t)],
     ['문자', planText(plan.sms, t)],
@@ -48,7 +49,7 @@ async function PlanDetailPage({ params }: Props) {
       <div className="grid gap-8 md:grid-cols-[1fr_320px]">
         <div>
           <div className="rounded-3xl bg-gradient-to-br from-[#1b1550] to-brand p-8 text-white">
-            <p className="text-xs font-bold tracking-widest text-white/70">{t(plan.network)}</p>
+            <p className="text-xs font-bold tracking-widest text-white/70">{t(plan.network)} · {radioOf(plan)}</p>
             <h2 className="mt-2 text-2xl font-black">{t(plan.name)}</h2>
             <p className="mt-4 text-3xl font-black tracking-tight">{planText(plan.dataLabel, t)}</p>
             {plan.features.length > 0 && (

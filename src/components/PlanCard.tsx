@@ -2,7 +2,7 @@
 
 import Link from '@/components/LocaleLink';
 import { Phone, MessageSquare } from 'lucide-react';
-import { won, type Plan } from '@/lib/plans';
+import { won, radioOf, type Plan } from '@/lib/plans';
 import { useT } from '@/components/LangProvider';
 import { planNote, planText } from '@/lib/planText';
 
@@ -11,6 +11,16 @@ const NETWORK_TONE: Record<Plan['network'], string> = {
   KT: 'bg-sky-50 text-sky-600',
   'LGU+': 'bg-fuchsia-50 text-fuchsia-600',
 };
+
+/** 5G / LTE 구분 표시 (요금제 카드와 상세 화면에서 같이 쓴다) */
+export function RadioBadge({ plan }: { plan: Pick<Plan, 'name' | 'features'> }) {
+  const radio = radioOf(plan);
+  return (
+    <span className={`w-fit rounded-md px-2 py-0.5 text-[11px] font-extrabold ${radio === '5G' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'}`}>
+      {radio}
+    </span>
+  );
+}
 
 export default function PlanCard({ plan }: { plan: Plan }) {
   const t = useT();
@@ -21,9 +31,12 @@ export default function PlanCard({ plan }: { plan: Plan }) {
           {t(plan.badge)}
         </span>
       )}
-      <span className={`w-fit rounded-md px-2 py-0.5 text-[11px] font-extrabold ${NETWORK_TONE[plan.network]}`}>
-        {t(plan.network)}
-      </span>
+      <div className="flex items-center gap-1.5">
+        <span className={`w-fit rounded-md px-2 py-0.5 text-[11px] font-extrabold ${NETWORK_TONE[plan.network]}`}>
+          {t(plan.network)}
+        </span>
+        <RadioBadge plan={plan} />
+      </div>
       <h3 className="mt-3 text-sm font-bold">{t(plan.name)}</h3>
       <p className="mt-2 text-xl font-black tracking-tight">{planText(plan.dataLabel, t)}</p>
 

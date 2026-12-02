@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
 import PlanCard from '@/components/PlanCard';
 import Link from '@/components/LocaleLink';
 
-import { NETWORKS, type Network, type Plan } from '@/lib/plans';
+import { NETWORKS, RADIOS, radioOf, type Network, type Plan, type Radio } from '@/lib/plans';
 import { useLang, useT } from '@/components/LangProvider';
 
 type Sort = 'recommended' | 'priceAsc' | 'priceDesc' | 'dataDesc';
@@ -51,6 +51,7 @@ export default function PlanExplorer({ plans, initialBilling = 'all' }: { plans:
   const lang = useLang();
   const [network, setNetwork] = useState<Network | 'all'>('all');
   const [billing, setBilling] = useState<Billing>(initialBilling);
+  const [radio, setRadio] = useState<Radio | 'all'>('all');
   // 처음 열 때는 항상 낮은 가격순으로 보여 준다
   const [sort, setSort] = useState<Sort>('priceAsc');
   const [dataNeed, setDataNeed] = useState(0);
@@ -64,6 +65,7 @@ export default function PlanExplorer({ plans, initialBilling = 'all' }: { plans:
     const filtered = plans.filter(
       (p) =>
         (network === 'all' || p.network === network) &&
+        (radio === 'all' || radioOf(p) === radio) &&
         (billing === 'all' || (p.billing ?? 'post') === billing) &&
         // 선불을 볼 때는 데이터 선불과 음성 선불을 나눠 보여 준다 (이름에 '데이터'가 없으면 음성형)
         (billing !== 'prepaid' || /데이터/.test(p.name) === (prepaidType === 'data')) &&
@@ -78,7 +80,7 @@ export default function PlanExplorer({ plans, initialBilling = 'all' }: { plans:
     if (sort === 'dataDesc') sorted.sort((a, b) => b.dataGB - a.dataGB);
     // 어떤 정렬이든 후불 요금제가 항상 먼저, 선불 요금제는 그 뒤에 (같은 묶음 안에서는 고른 정렬 그대로)
     return [...sorted.filter((p) => (p.billing ?? 'post') === 'post'), ...sorted.filter((p) => (p.billing ?? 'post') !== 'post')];
-  }, [plans, network, billing, prepaidType, sort, dataNeed, intl, maxPrice]);
+  }, [plans, network, radio, billing, prepaidType, sort, dataNeed, intl, maxPrice]);
 
   const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
   const current = Math.min(page, pages);
@@ -164,6 +166,19 @@ export default function PlanExplorer({ plans, initialBilling = 'all' }: { plans:
               }`}
             >
               {n === 'all' ? t('전체') : n}
+            </button>
+          ))}
+          <span aria-hidden="true" className="mx-1 h-5 w-px bg-black/10" />
+          {(['all', ...RADIOS] as const).map((r) => (
+            <button
+              key={r}
+              onClick={() => change(setRadio)(r)}
+              aria-pressed={radio === r}
+              className={`rounded-full px-4 py-2 text-xs font-bold transition-colors ${
+                radio === r ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30' : 'bg-soft text-slate-600 hover:text-indigo-600'
+              }`}
+            >
+              {r === 'all' ? t('5G/LTE 전체') : r}
             </button>
           ))}
         </div>
