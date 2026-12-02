@@ -226,6 +226,24 @@ function ensureJourneyListeners() {
     else if (journeyPage && !journeyPage.since) journeyPage.since = Date.now();
   });
   window.addEventListener('pagehide', () => sendJourney(true));
+  // 중간 기록 (2026-12-02): 앱 안 브라우저(유튜브·페이스북)는 닫힐 때 나가는 신호를 거의 안 보낸다 →
+  // 보고 있는 동안 5·15·30·60·120·240초에 지금까지를 보낸다 (대시보드는 같은 사람·같은 페이지 중 가장 긴 줄만 센다)
+  const beats = [5, 15, 30, 60, 120, 240];
+  let beatPage: JourneyPage | null = null;
+  let beatIdx = 0;
+  setInterval(() => {
+    const p = journeyPage;
+    if (!p || document.visibilityState !== 'visible') return;
+    if (beatPage !== p) {
+      beatPage = p;
+      beatIdx = 0;
+    }
+    const sec = (p.activeMs + (p.since ? Date.now() - p.since : 0)) / 1000;
+    if (beatIdx >= beats.length || sec < beats[beatIdx]) return;
+    beatIdx += 1;
+    sendJourney(false);
+    p.since = Date.now(); // sendJourney 가 멈춘 시계를 다시 켠다 (계속 보고 있음)
+  }, 1000);
   window.addEventListener(
     'scroll',
     () => {
