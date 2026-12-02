@@ -9,7 +9,6 @@ import SiteHeader from '@/components/SiteHeader';
 import PromoStrip from '@/components/PromoStrip';
 import PopupBanner from '@/components/PopupBanner';
 import HeroSlider from '@/components/HeroSlider';
-import SisterServices from '@/components/SisterServices';
 import PopularCategories from '@/components/PopularCategories';
 import BestPlans from '@/components/BestPlans';
 import TodayDeals from '@/components/TodayDeals';
@@ -73,8 +72,8 @@ async function HomePage() {
   const stripExtra = await primeTranslations([strip[0]?.title ?? '']);
   const bestTexts = Object.fromEntries(['인기 스마트폰', '전체 보기', '전체', '삼성 갤럭시', '애플 아이폰'].map((k) => [k, ht(k)]));
   const sections: Record<string, ReactNode> = {
-    // 한국어 페이지(/)에서는 가린다. 다른 도구가 만든 SisterServices 는 그대로 두고 여기서만 거른다.
-    sister: lang === DEFAULT_LANG || lang === SOURCE_LANG ? null : <SisterServices />,
+    // 부동산·K-Market 배너는 잠시 어느 언어에서도 보이지 않게 가린다. 다시 켤 때는 SisterServices(@/components/SisterServices)를 import 해서 아래 줄을 <SisterServices /> 로 바꾼다.
+    sister: null,
     categories: <PopularCategories />,
     plans: <BestPlans />,
     prepaid: <BestPlans billing="prepaid" />,
