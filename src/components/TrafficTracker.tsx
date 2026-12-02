@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { usePathname } from 'next/navigation';
 
 // 방문 추적: 접속할 때 유입 채널(광고 태그·이전 주소)을 판별해 /api/traffic 으로 한 번 보낸다.
 // 채널 이름(key)은 K-Market 관리자 대시보드의 16대 채널과 같아야 합니다.
@@ -130,7 +131,129 @@ function startDwellTracking() {
   window.addEventListener('pagehide', flush);
 }
 
+/**
+ * 페이지별 여정: 어느 페이지에서 몇 초 머물고, 어디까지 내리고, 마지막에 무엇을 눌렀는지.
+ * 페이지를 떠날 때(다른 페이지로 이동 → exit=false, 창을 닫거나 숨김 → exit=true) 한 번 보낸다. 개인정보 없음.
+ * 상태는 모듈에 두어 언어 전환으로 레이아웃이 다시 그려져도 이 방문의 페이지 순번이 이어진다. (2026-12-02)
+ */
+type JourneyPage = { path: string; activeMs: number; since: number; scroll: number; click: string; step: number; lastExitAt: number };
+let journeyPage: JourneyPage | null = null;
+let journeyStep = 0;
+let journeyListeners = false;
+
+function journeyAllowed(): boolean {
+  if ((navigator as Navigator & { webdriver?: boolean }).webdriver) return false;
+  try {
+    return window.top === window.self;
+  } catch {
+    return false;
+  }
+}
+
+function currentScrollPct(): number {
+  const doc = document.documentElement;
+  const full = Math.max(doc.scrollHeight, document.body ? document.body.scrollHeight : 0);
+  if (!full) return 0;
+  const seen = (window.scrollY || doc.scrollTop || 0) + window.innerHeight;
+  return Math.max(0, Math.min(100, Math.round((seen / full) * 100)));
+}
+
+function clickLabel(target: EventTarget | null): string {
+  if (!(target instanceof Element)) return '';
+  const el = target.closest('a, button, [role="button"], summary, label, input, select, textarea') || target;
+  const tag = el.tagName.toLowerCase();
+  // 입력칸은 값이 들어 있을 수 있으므로 태그 이름만
+  if (tag === 'input' || tag === 'textarea' || tag === 'select' || (el as HTMLElement).isContentEditable) {
+    return (el.getAttribute('aria-label') || tag).trim().replace(/\s+/g, ' ').slice(0, 40);
+  }
+  const text = ((el as HTMLElement).innerText || el.textContent || '').trim().replace(/\s+/g, ' ');
+  if (text) return text.slice(0, 40);
+  const aria = (el.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ');
+  return (aria || tag).slice(0, 40);
+}
+
+function startJourneyPage(path: string) {
+  journeyStep = Math.min(journeyStep + 1, 200);
+  journeyPage = {
+    path,
+    activeMs: 0,
+    since: document.visibilityState === 'visible' ? Date.now() : 0,
+    scroll: 0,
+    click: '',
+    step: journeyStep,
+    lastExitAt: 0,
+  };
+  // 화면이 그려진 뒤의 첫 스크롤 위치 (짧은 페이지는 바로 100%)
+  setTimeout(() => {
+    if (journeyPage && journeyPage.path === path) journeyPage.scroll = Math.max(journeyPage.scroll, currentScrollPct());
+  }, 800);
+}
+
+function sendJourney(exit: boolean) {
+  const p = journeyPage;
+  if (!p) return;
+  const now = Date.now();
+  if (exit && p.lastExitAt && now - p.lastExitAt < 30_000) return;
+  if (p.since) {
+    p.activeMs += now - p.since;
+    p.since = 0;
+  }
+  if (exit) p.lastExitAt = now;
+  p.scroll = Math.max(p.scroll, currentScrollPct());
+  const body = JSON.stringify({
+    event: 'journey',
+    visitorId: getVisitorId(),
+    path: p.path,
+    sec: Math.min(Math.round(p.activeMs / 1000), 7200),
+    scroll: p.scroll,
+    click: p.click,
+    step: p.step,
+    exit,
+  });
+  try {
+    if (navigator.sendBeacon && navigator.sendBeacon('/api/traffic', new Blob([body], { type: 'application/json' }))) return;
+  } catch {
+    // sendBeacon 을 못 쓰면 아래 fetch 로
+  }
+  fetch('/api/traffic', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {});
+}
+
+function ensureJourneyListeners() {
+  if (journeyListeners) return;
+  journeyListeners = true;
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') sendJourney(true);
+    else if (journeyPage && !journeyPage.since) journeyPage.since = Date.now();
+  });
+  window.addEventListener('pagehide', () => sendJourney(true));
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (journeyPage) journeyPage.scroll = Math.max(journeyPage.scroll, currentScrollPct());
+    },
+    { passive: true },
+  );
+  document.addEventListener(
+    'click',
+    (e) => {
+      if (journeyPage) journeyPage.click = clickLabel(e.target);
+    },
+    true,
+  );
+}
+
 export default function TrafficTracker() {
+  const pathname = usePathname();
+
+  useEffect(() => {
+    if (!journeyAllowed()) return;
+    const path = (pathname || window.location.pathname || '/').slice(0, 180);
+    ensureJourneyListeners();
+    if (journeyPage && journeyPage.path === path) return;
+    if (journeyPage) sendJourney(false);
+    startJourneyPage(path);
+  }, [pathname]);
+
   useEffect(() => {
     // 자동화 브라우저·다른 페이지 안에 끼워 열린 경우는 머문 시간을 재지 않는다
     let embedded = false;

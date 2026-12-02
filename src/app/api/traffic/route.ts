@@ -21,6 +21,7 @@ async function recordDwell(body: Record<string, unknown>): Promise<boolean> {
     .from('kmarket_traffic_logs')
     .select('id, event, target')
     .eq('visitor_id', visitorId)
+    .not('channel_key', 'in', '(journey,signup)') // 페이지 여정·가입 단계 줄은 방문 줄이 아님
     .gte('created_at', since)
     .order('created_at', { ascending: false })
     .limit(1);
@@ -32,6 +33,40 @@ async function recordDwell(body: Record<string, unknown>): Promise<boolean> {
   return !upErr;
 }
 
+const clampInt = (v: unknown, min: number, max: number) => {
+  const n = Math.round(Number(v));
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : min;
+};
+
+/**
+ * 페이지 여정 한 줄: channel_key='journey', event='page'|'exit', target='초|스크롤%|순번|마지막 클릭'.
+ * 방문 줄이 아니므로 방문자 수 통계에서는 channel_key='journey' 를 빼고 센다. (2026-12-02)
+ */
+async function recordJourney(body: Record<string, unknown>): Promise<boolean> {
+  const rawPath = typeof body.path === 'string' ? body.path.split(/[?#]/)[0].trim() : '';
+  const path = rawPath.startsWith('/') ? rawPath : '/' + rawPath;
+  if (!isSupabaseConfigured()) return false;
+  const sec = clampInt(body.sec, 0, 7200);
+  const scroll = clampInt(body.scroll, 0, 100);
+  const step = clampInt(body.step, 1, 200);
+  const click = typeof body.click === 'string' ? body.click.replace(/[|\r\n]+/g, ' ').trim().slice(0, 40) : '';
+  const { error } = await getSupabaseAdmin()
+    .from('kmarket_traffic_logs')
+    .insert([
+      {
+        channel_key: 'journey',
+        channel_name: '페이지 체류',
+        event: body.exit === true ? 'exit' : 'page',
+        target: `${sec}|${scroll}|${step}|${click}`.slice(0, 200),
+        visitor_id: str(body.visitorId, 100),
+        source_url: ('https://k-telecom.vercel.app' + path).slice(0, 200),
+        created_at: new Date().toISOString(),
+      },
+    ]);
+  if (error) console.warn('journey log failed:', error.message);
+  return !error;
+}
+
 export async function POST(req: Request) {
   // 같은 IP 에서 1분에 30번까지만 기록 (악의적인 도배 방지)
   if (!rateLimit(`traffic:${clientIp(req)}`, 30, 60_000)) {
@@ -41,6 +76,10 @@ export async function POST(req: Request) {
   const body = await req.json().catch(() => null);
   if (body && typeof body === 'object' && body.event === 'dwell') {
     const ok = await recordDwell(body).catch(() => false);
+    return NextResponse.json({ success: ok });
+  }
+  if (body && typeof body === 'object' && body.event === 'journey') {
+    const ok = await recordJourney(body).catch(() => false);
     return NextResponse.json({ success: ok });
   }
   if (!body || typeof body !== 'object' || typeof body.channelKey !== 'string') {
