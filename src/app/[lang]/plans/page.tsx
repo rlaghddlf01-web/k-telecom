@@ -7,6 +7,7 @@ import { getPlans } from '@/lib/content/load';
 import Link from '@/components/LocaleLink';
 import { t, withLang } from '@/lib/i18n';
 import { primeTranslations } from '@/lib/server/prime';
+import { BILLING_GUIDE_TEXTS } from '@/lib/planGuide';
 
 export const generateMetadata = pageMeta('요금제 안내 | K-Telecom', '외국인 고객에게 맞춘 알뜰폰 요금제를 비교하고 신청하세요.');
 
@@ -23,6 +24,7 @@ async function PlansPage({ searchParams }: { searchParams?: Promise<{ billing?: 
     INFO_LINK,
     '충전하기',
     '5G/LTE 전체',
+    ...BILLING_GUIDE_TEXTS,
     '데이터 선불',
     '음성 선불',
     '음성 선불은 충전한 금액(잔액)만큼 통화·문자를 쓰는 방식입니다. 음성 잔액은 5천 원부터 5만 원까지 충전 요청할 수 있습니다.',

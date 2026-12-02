@@ -7,6 +7,7 @@ import Link from '@/components/LocaleLink';
 
 import { NETWORKS, RADIOS, radioOf, type Network, type Plan, type Radio } from '@/lib/plans';
 import { useLang, useT } from '@/components/LangProvider';
+import { BILLING_GUIDE } from '@/lib/planGuide';
 
 type Sort = 'recommended' | 'priceAsc' | 'priceDesc' | 'dataDesc';
 
@@ -139,6 +140,34 @@ export default function PlanExplorer({ plans, initialBilling = 'all' }: { plans:
             </label>
           </div>
         )}
+      </section>
+
+      {/* 선불·후불 구분 안내 */}
+      <section className="mt-6">
+        <h2 className="text-sm font-black">{t('선불과 후불, 어떻게 다른가요?')}</h2>
+        <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
+          {(['post', 'prepaid'] as const).map((k) => {
+            const g = BILLING_GUIDE[k];
+            return (
+              <div key={k} className="flex flex-col rounded-2xl bg-soft p-5">
+                <h3 className="text-sm font-black">{t(g.title)}</h3>
+                <p className="mt-1 text-sm font-semibold text-slate-700">{t(g.lead)}</p>
+                <ul className="mt-3 list-disc space-y-1 pl-5 text-xs text-slate-600">
+                  {g.points.map((p) => (
+                    <li key={p}>{t(p)}</li>
+                  ))}
+                </ul>
+                <p className="mt-3 text-xs font-bold text-slate-500">{t(g.fit)}</p>
+                <button
+                  onClick={() => change(setBilling)(k)}
+                  className="mt-4 w-fit rounded-full bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-700"
+                >
+                  {t(g.action)}
+                </button>
+              </div>
+            );
+          })}
+        </div>
       </section>
 
       {/* 필터 · 정렬 */}
