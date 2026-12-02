@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { CheckCircle2, ShieldAlert } from 'lucide-react';
 import { inputClass } from '@/components/formStyles';
 import { useLang, useT } from '@/components/LangProvider';
+import { won } from '@/lib/plans';
 import { DATA_PRODUCT_INFO, VOICE_AMOUNTS, matchProduct, planItemValue, productValue, type RechargeKind, type RechargePlan } from '@/lib/recharge';
 
 type Status = 'idle' | 'sending' | 'done' | 'error';
@@ -110,7 +111,7 @@ export default function RechargeForm({ plan }: { plan?: RechargePlan }) {
             <ChoiceCard key="from-plan" value={planValue} picked={picked} onPick={setPicked}>
               <span className="block text-[11px] font-extrabold text-brand">{plan.network}</span>
               <span className="block text-sm font-black text-slate-900">{t(plan.name)}</span>
-              <span className="mt-1 block text-lg font-black text-brand">{plan.price.toLocaleString('ko-KR')}원</span>
+              <span className="mt-1 block text-lg font-black text-brand">{won(plan.price, t)}</span>
               <span className="mt-2 block text-xs font-medium text-slate-600">{t('30일 이용')}</span>
             </ChoiceCard>
           )}
@@ -118,7 +119,7 @@ export default function RechargeForm({ plan }: { plan?: RechargePlan }) {
             ? DATA_PRODUCT_INFO.map((p) => (
                 <ChoiceCard key={p.title} value={productValue(p)} picked={picked} onPick={setPicked}>
                   <span className="block text-sm font-black text-slate-900">{t(p.title)}</span>
-                  <span className="mt-1 block text-lg font-black text-brand">{p.price.toLocaleString('ko-KR')}원</span>
+                  <span className="mt-1 block text-lg font-black text-brand">{won(p.price, t)}</span>
                   <span className="mt-2 block space-y-0.5 text-xs font-medium text-slate-600">
                     {p.data && <span className="block font-bold text-slate-800">{t(p.data)}</span>}
                     <span className="block">{t('30일 이용')}</span>
@@ -128,7 +129,7 @@ export default function RechargeForm({ plan }: { plan?: RechargePlan }) {
               ))
             : VOICE_AMOUNTS.map((a) => (
                 <ChoiceCard key={a} value={String(a)} picked={picked} onPick={setPicked}>
-                  <span className="block text-lg font-black text-brand">{a.toLocaleString('ko-KR')}원</span>
+                  <span className="block text-lg font-black text-brand">{won(a, t)}</span>
                   <span className="mt-1 block text-xs font-medium text-slate-600">{t('음성 잔액')}</span>
                 </ChoiceCard>
               ))}
@@ -140,9 +141,9 @@ export default function RechargeForm({ plan }: { plan?: RechargePlan }) {
             {kind === 'data'
               ? (() => {
                   const p = DATA_PRODUCT_INFO.find((x) => productValue(x) === picked);
-                  return p ? `${t(p.title)} (${p.price.toLocaleString('ko-KR')}원)` : picked;
+                  return p ? `${t(p.title)} (${won(p.price, t)})` : picked;
                 })()
-              : `${Number(picked).toLocaleString('ko-KR')}원`}
+              : won(Number(picked), t)}
           </p>
         )}
       </fieldset>

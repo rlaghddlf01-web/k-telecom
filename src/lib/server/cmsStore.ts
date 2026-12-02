@@ -269,13 +269,23 @@ export async function getTranslations(lang: string, sources: string[]): Promise<
   return out;
 }
 
-export async function saveTranslations(lang: string, pairs: Record<string, string>, origin: TranslationOrigin = 'ai'): Promise<void> {
+/** replace: 예전에 잘못 저장된 AI 번역(한국어 원문 그대로)을 새 AI 번역으로 바꾼다. 사람이 고친 번역은 건드리지 않는다 */
+export async function saveTranslations(lang: string, pairs: Record<string, string>, origin: TranslationOrigin = 'ai', replace = false): Promise<void> {
   const entries = Object.entries(pairs).filter(([s, t]) => s && t);
   if (entries.length === 0) return;
   const mode = storeMode();
   if (mode === 'supabase') {
     const now = new Date().toISOString();
     const rows = entries.map(([source, target]) => ({ lang, source, target, origin, updated_at: now }));
+    if (replace && origin === 'ai') {
+      for (const [source, target] of entries) {
+        const { error } = await getSupabaseAdmin().from('telecom_translations').update({ target, updated_at: now }).eq('lang', lang).eq('source', source).eq('origin', 'ai');
+        if (error) console.error('translation replace failed:', error.code ?? 'unknown');
+      }
+      const cache = trCache();
+      for (const [s, t] of entries) cache.set(trKey(lang, s), { at: Date.now(), target: t });
+      return;
+    }
     // 사람이 직접 고친 번역은 자동 번역이 덮어쓰지 않는다
     if (origin === 'ai') {
       const { error } = await getSupabaseAdmin().from('telecom_translations').upsert(rows, { onConflict: 'lang,source', ignoreDuplicates: true });
@@ -296,7 +306,7 @@ export async function saveTranslations(lang: string, pairs: Record<string, strin
   if (mode === 'memory') {
     for (const [s, t] of entries) {
       const prev = trMemory().get(trKey(lang, s));
-      if (origin === 'ai' && prev) continue;
+      if (origin === 'ai' && prev && !(replace && prev.origin === 'ai')) continue;
       trMemory().set(trKey(lang, s), { target: t, origin });
     }
   }

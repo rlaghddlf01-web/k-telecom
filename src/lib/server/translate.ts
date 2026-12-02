@@ -14,6 +14,10 @@ const MAX_SOURCE = 400;
 
 export const needsTranslation = (text: string) => HANGUL.test(text) && text.length <= MAX_SOURCE;
 
+const hangulCount = (s: string) => (s.match(/[가-힣]/g) ?? []).length;
+/** 번역이라며 돌려준 값이 사실상 한국어 원문 그대로인 경우 (번역 실패). 저장하지도 쓰지도 않는다 */
+const untranslated = (source: string, target: string) => target.trim() === source || hangulCount(target) >= hangulCount(source) * 0.8;
+
 /** 한 번에 여러 문구를 번역한다. 돌려주는 값은 { 한국어 원문: 번역 } (번역을 못 구한 문구는 들어 있지 않다) */
 export async function translateTexts(texts: string[], lang: Lang): Promise<Record<string, string>> {
   const result: Record<string, string> = {};
@@ -29,8 +33,10 @@ export async function translateTexts(texts: string[], lang: Lang): Promise<Recor
 
   // ② 저장소에서 꺼낸다
   const cached = await getTranslations(lang, notInDict).catch(() => ({}) as Record<string, string>);
-  Object.assign(result, cached);
-  const missing = notInDict.filter((s) => !cached[s]);
+  // 예전에 번역 실패가 한국어 원문 그대로 저장된 것은 없는 것으로 보고 다시 번역한다
+  const staleKeys = new Set(notInDict.filter((s) => cached[s] && untranslated(s, cached[s])));
+  for (const [s, v] of Object.entries(cached)) if (!staleKeys.has(s)) result[s] = v;
+  const missing = notInDict.filter((s) => !cached[s] || staleKeys.has(s));
   if (missing.length === 0) return result;
 
   // ③ 없는 것만 AI 로 번역하고 저장한다
@@ -44,10 +50,13 @@ export async function translateTexts(texts: string[], lang: Lang): Promise<Recor
     const pairs: Record<string, string> = {};
     chunk.forEach((source, index) => {
       const target = translated[index];
-      if (target) pairs[source] = target;
+      if (target && !untranslated(source, target)) pairs[source] = target;
     });
     Object.assign(result, pairs);
-    await saveTranslations(lang, pairs, 'ai').catch(() => undefined);
+    const replacing = Object.fromEntries(Object.entries(pairs).filter(([s]) => staleKeys.has(s)));
+    const fresh = Object.fromEntries(Object.entries(pairs).filter(([s]) => !staleKeys.has(s)));
+    await saveTranslations(lang, fresh, 'ai').catch(() => undefined);
+    await saveTranslations(lang, replacing, 'ai', true).catch(() => undefined);
   }
   return result;
 }

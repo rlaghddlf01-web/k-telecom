@@ -69,6 +69,8 @@ async function HomePage() {
   const hidden = lang === DEFAULT_LANG ? [...home.hidden, ...KO_HIDDEN_SECTIONS] : home.hidden;
   // 새로 올린 휴대폰의 이름·문구는 번역 저장소에서 꺼내거나 번역해서 저장해 둔다
   const phoneExtra = await primeTranslations(phones.flatMap((p) => [p.title, p.tag, p.note, p.badge ?? '']));
+  // 상단 띠배너 문구도 사전에 없으면 번역해서 저장해 둔다 (관리자가 새로 쓴 문구 포함)
+  const stripExtra = await primeTranslations([strip[0]?.title ?? '']);
   const bestTexts = Object.fromEntries(['인기 스마트폰', '전체 보기', '전체', '삼성 갤럭시', '애플 아이폰'].map((k) => [k, ht(k)]));
   const sections: Record<string, ReactNode> = {
     // 한국어 페이지(/)에서는 가린다. 다른 도구가 만든 SisterServices 는 그대로 두고 여기서만 거른다.
@@ -97,7 +99,9 @@ async function HomePage() {
 
   return (
     <>
-      <PromoStrip banner={strip[0]} />
+      <ExtraDict extra={stripExtra}>
+        <PromoStrip banner={strip[0]} />
+      </ExtraDict>
       <SiteHeader />
       <PopupBanner banner={popup[0]} />
       <main>
