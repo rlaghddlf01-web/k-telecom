@@ -53,9 +53,8 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
     // 검색 등록 소유확인: 구글 서치콘솔·네이버 서치어드바이저에서 받은 코드를 Vercel 환경변수에 넣으면 자동으로 들어간다
     verification: {
       ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ? { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION } : {}),
-      ...(process.env.NEXT_PUBLIC_NAVER_SITE_VERIFICATION
-        ? { other: { 'naver-site-verification': process.env.NEXT_PUBLIC_NAVER_SITE_VERIFICATION } }
-        : {}),
+      // (2026-12-02) 네이버 서치어드바이저 = 케이텔레콤 국내용(한국인) 등록 코드. 환경변수가 있으면 그 값을 쓴다
+      other: { 'naver-site-verification': process.env.NEXT_PUBLIC_NAVER_SITE_VERIFICATION || '6f3913153ac31659cc9c11076dae1972d036b2ec' },
     },
   };
 }
