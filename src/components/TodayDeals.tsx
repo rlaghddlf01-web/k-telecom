@@ -54,9 +54,6 @@ export default function TodayDeals({ phones }: { phones: Phone[] }) {
             <Link href="/phones" className="rounded-md bg-white px-5 py-2.5 text-xs font-extrabold text-brand">
               {ht('상품 보기')}
             </Link>
-            <Link href="/support/inquiry" className="rounded-md border border-white/70 px-5 py-2.5 text-xs font-extrabold">
-              {ht('결합 문의')}
-            </Link>
           </div>
         </article>
 

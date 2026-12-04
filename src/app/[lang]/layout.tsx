@@ -33,7 +33,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   // 원문 화면(/kr)은 관리자용이라 검색에 나오지 않게 한다
   const hidden = !INDEXING_ALLOWED || lang === SOURCE_LANG;
   const title = t('K-Telecom | 외국인 맞춤 통신·인터넷 원스톱');
-  const description = t('스마트폰 단말할부, 알뜰폰 요금제, 인터넷·IPTV를 모국어로 한 번에. K-Telecom 제휴 신청');
+  const description = t('스마트폰 단말할부, 알뜰폰 요금제, 인터넷·IPTV를 모국어로 한 번에.');
   return {
     // 공유 미리보기 그림 주소를 절대 주소로 만들기 위한 기준 (사이트 주소를 알 때만)
     ...(SITE_URL ? { metadataBase: new URL(SITE_URL) } : {}),

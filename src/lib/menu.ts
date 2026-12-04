@@ -1,3 +1,13 @@
+import { PHONES_ENABLED, PLANS_ENABLED } from '@/lib/siteMode';
+
+/** 사전승낙 심사 요청(12-04)으로 없앤 페이지. 관리자에 예전 메뉴가 저장돼 있어도 화면에는 내보내지 않는다 */
+const REMOVED_PATHS = ['/partnership', '/support/inquiry'];
+export const isRemovedLink = (href: string) =>
+  REMOVED_PATHS.some((p) => href === p || href.startsWith(`${p}/`) || href.startsWith(`${p}?`)) ||
+  // 요금제·휴대폰을 숨기는 동안(siteMode.ts)은 그 안쪽 메뉴(후불·선불 요금제, 선불 충전, 단말 할부)도 빼고 "요금제"·"스마트폰" 메뉴만 남긴다
+  (!PLANS_ENABLED && (href.startsWith('/plans?billing') || href.startsWith('/support/recharge'))) ||
+  (!PHONES_ENABLED && href.startsWith('/phones/installment'));
+
 export interface MenuLink {
   label: string;
   href: string;
@@ -42,21 +52,12 @@ export const MENU: MenuItem[] = [
     children: [{ label: '이벤트', href: '/events' }],
   },
   {
-    label: '제휴',
-    href: '/partnership',
-    children: [
-      { label: '제휴 안내', href: '/partnership/guide' },
-      { label: '제휴 신청', href: '/partnership' },
-    ],
-  },
-  {
     label: '고객센터',
     href: '/support/notice',
     children: [
       { label: '공지사항', href: '/support/notice' },
       { label: '자주 묻는 질문', href: '/support/faq' },
       { label: '각종 신청서식', href: '/support/forms' },
-      { label: '1:1 상담문의', href: '/support/inquiry' },
       { label: '이용자 피해예방 가이드', href: '/support/guide' },
     ],
   },

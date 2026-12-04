@@ -8,12 +8,21 @@ import Link from '@/components/LocaleLink';
 import { t, withLang } from '@/lib/i18n';
 import { primeTranslations } from '@/lib/server/prime';
 import { BILLING_GUIDE_TEXTS } from '@/lib/planGuide';
+import ComingSoon from '@/components/ComingSoon';
+import { PLANS_ENABLED } from '@/lib/siteMode';
 
 export const generateMetadata = pageMeta('요금제 안내 | K-Telecom', '외국인 고객에게 맞춘 알뜰폰 요금제를 비교하고 신청하세요.');
 
 const INFO_LINK = '가입 전 확인하세요: 후불 가입 조건 · 요금제 변경 · 선불 이용 · 추가 데이터 안내 보기';
 
 async function PlansPage({ searchParams }: { searchParams?: Promise<{ billing?: string }> }) {
+  if (!PLANS_ENABLED) {
+    return (
+      <PageShell path="/plans" managed title="요금제 안내">
+        <ComingSoon />
+      </PageShell>
+    );
+  }
   const q = (await searchParams)?.billing;
   const initialBilling = q === 'prepaid' ? 'prepaid' : q === 'post' ? 'post' : 'all';
   // 국제전화 요금제(글로벌통화 등)도 한국어 화면에 그대로 보여 준다 (해외에 전화가 많은 한국 분도 쓴다)

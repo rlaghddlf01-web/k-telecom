@@ -423,7 +423,7 @@ async function companyInfo(): Promise<string> {
     `이메일: ${c.email}`,
     c.bizNumber ? `사업자등록번호: ${c.bizNumber}` : '',
     c.salesNumber ? `통신판매업 신고번호: ${c.salesNumber}` : '',
-    '상담: 홈페이지 채팅(김서연 매니저)이나 1:1 상담문의로 문의하실 수 있습니다.',
+    '상담: 홈페이지 채팅(김서연 매니저)이나 대표 전화로 문의하실 수 있습니다. (1:1 상담문의·제휴 신청 양식은 없습니다)',
   ]
     .filter(Boolean)
     .join('\n');

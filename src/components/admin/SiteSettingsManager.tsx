@@ -95,7 +95,7 @@ function HeaderEditor({ value, onChange }: { value: HeaderSettings; onChange: (v
           <input value={value.ctaLabel} onChange={(e) => onChange({ ...value, ctaLabel: e.target.value })} maxLength={20} className={inputCls} />
         </Field>
         <Field label="오른쪽 위 버튼 링크">
-          <input value={value.ctaHref} onChange={(e) => onChange({ ...value, ctaHref: e.target.value })} placeholder="/partnership" className={inputCls} />
+          <input value={value.ctaHref} onChange={(e) => onChange({ ...value, ctaHref: e.target.value })} placeholder="/plans" className={inputCls} />
         </Field>
       </div>
 

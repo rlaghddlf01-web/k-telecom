@@ -44,11 +44,4 @@ export const PAIN_POINTS = [
   { problem: '매장에 가서 1시간 넘게 기다려야 해요', solution: '매장 방문 없이 프리티 가입 화면에서 직접 셀프개통' },
 ];
 
-export const NEWS = [
-  { date: '8.25', title: 'K-Telecom × 아이즈모바일 사업제휴 제안', desc: '외국인 통신 원스톱 공급을 위한 B2B 파트너십을 제안합니다.' },
-  { date: '8.10', title: '원룸·기숙사 전용 GiGA 인터넷 결합 상품', desc: '이사 전에 미리 신청하고 설치 일정까지 한 번에 잡으세요.' },
-  { date: '8.01', title: '알뜰폰 무료 국제통화 패키지 안내', desc: '고향에 매월 무료로 전화할 수 있는 요금제를 소개합니다.' },
-];
-
-export const PARTNER_TYPES = ['단말기 할부 결합', '알뜰폰 요금제', '초고속 인터넷·IPTV', '기타 제휴'];
 

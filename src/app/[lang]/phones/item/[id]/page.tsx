@@ -10,6 +10,8 @@ import { PHONE_INCLUDES, PHONE_POLICY } from '@/lib/phoneExtras';
 import { phonePrice } from '@/lib/planText';
 import { PHONES_COMING_SOON, PHONES_SOON_NOTICE } from '@/lib/phoneStatus';
 import { primeTranslations } from '@/lib/server/prime';
+import ComingSoon from '@/components/ComingSoon';
+import { PHONES_ENABLED } from '@/lib/siteMode';
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -30,6 +32,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 const specValue = (v: string) => t(v);
 
 async function PhoneDetailPage({ params }: Props) {
+  if (!PHONES_ENABLED) {
+    return (
+      <PageShell path="/phones" title="스마트폰">
+        <ComingSoon />
+      </PageShell>
+    );
+  }
   const { id } = await params;
   const phone = await getProduct(id);
   if (!phone) notFound();
@@ -78,7 +87,7 @@ async function PhoneDetailPage({ params }: Props) {
           <dl className="mt-6 divide-y divide-black/5 rounded-2xl ring-1 ring-black/10 text-sm">
             {[
               ['결제 방식', '일시불 (판매 준비 중)'],
-              ['초기비용', '0원'],
+              ['초기비용', '준비 중'],
               ['수령', '택배 발송'],
             ].map(([k, v]) => (
               <div key={k} className="grid grid-cols-[100px_1fr] gap-3 px-4 py-3.5">
@@ -90,12 +99,6 @@ async function PhoneDetailPage({ params }: Props) {
           <p className="mt-3 text-xs text-slate-400">{t('할부 가능 여부는 심사 결과에 따라 달라질 수 있습니다.')}</p>
 
           <div className="mt-6 flex gap-3">
-            <Link
-              href="/support/inquiry"
-              className="flex-1 rounded-full bg-brand py-3.5 text-center text-sm font-bold text-white transition-colors hover:bg-brand-dark"
-            >
-              {t('구매 상담 요청')}
-            </Link>
             <Link
               href="/phones/installment"
               className="flex-1 rounded-full border border-black/15 py-3.5 text-center text-sm font-bold transition-colors hover:border-brand hover:text-brand"

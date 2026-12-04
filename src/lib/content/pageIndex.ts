@@ -16,10 +16,8 @@ export const DEDICATED_PAGES: PageMeta[] = [
   { path: '/plans/esim', title: 'eSIM 안내', lead: '유심을 기다리지 않고 바로 개통하는 eSIM을 안내합니다.' },
   { path: '/phones', title: '단말 목록', lead: '삼성 갤럭시·애플 아이폰 단말입니다. 판매는 준비 중이며 일시불로 진행할 예정입니다.' },
   { path: '/events', title: '이벤트', lead: '진행 중인 혜택과 이벤트를 확인하세요.' },
-  { path: '/partnership', title: '제휴 신청', lead: '외국인 대상 통신 상품 공급을 함께할 파트너사를 모십니다.' },
   { path: '/support/notice', title: '공지사항', lead: '' },
   { path: '/support/faq', title: '자주 묻는 질문', lead: '' },
-  { path: '/support/inquiry', title: '1:1 상담문의', lead: '궁금한 점을 남겨주시면 담당자가 연락드립니다.' },
 ];
 
 export type PageKind = 'registry' | 'dedicated' | 'custom';

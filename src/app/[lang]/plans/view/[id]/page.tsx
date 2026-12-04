@@ -10,6 +10,8 @@ import { getPlan, getPlans } from '@/lib/content/load';
 import { setLang, t, withLang } from '@/lib/i18n';
 import { isLang } from '@/lib/langs';
 import { primeTranslations } from '@/lib/server/prime';
+import ComingSoon from '@/components/ComingSoon';
+import { PLANS_ENABLED } from '@/lib/siteMode';
 
 interface Props {
   params: Promise<{ id: string; lang: string }>;
@@ -28,6 +30,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 async function PlanDetailPage({ params }: Props) {
+  if (!PLANS_ENABLED) {
+    return (
+      <PageShell path="/plans" title="요금제">
+        <ComingSoon />
+      </PageShell>
+    );
+  }
   const { id } = await params;
   const plan = await getPlan(id);
   if (!plan) notFound();
@@ -88,12 +97,6 @@ async function PlanDetailPage({ params }: Props) {
             className="mt-6 block rounded-full bg-brand py-3.5 text-center text-sm font-bold text-white transition-colors hover:bg-brand-dark"
           >
             {plan.billing === 'prepaid' ? t('충전하기') : t('가입하기')}
-          </Link>
-          <Link
-            href="/support/inquiry"
-            className="mt-2 block rounded-full border border-black/15 py-3.5 text-center text-sm font-bold transition-colors hover:border-brand hover:text-brand"
-          >
-            {t('상담 요청')}
           </Link>
         </aside>
       </div>

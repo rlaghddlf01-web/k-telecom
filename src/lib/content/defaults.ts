@@ -88,8 +88,8 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     logoText: 'K-Telecom',
     menu: MENU.map((m) => ({ label: m.label, href: m.href, children: m.children.map((c) => ({ label: c.label, href: c.href })) })),
     utility: UTILITY_LINKS.map((l) => ({ label: l.label, href: l.href })),
-    ctaLabel: '제휴 신청',
-    ctaHref: '/partnership',
+    ctaLabel: '',
+    ctaHref: '',
   },
   footer: {
     description: '국내 체류 외국인을 위한 통신·인터넷 원스톱 서비스',

@@ -7,6 +7,8 @@ import { setLang, t, withLang } from '@/lib/i18n';
 import { isLang } from '@/lib/langs';
 import { blockTexts } from '@/lib/content/blockTexts';
 import { primeTranslations } from '@/lib/server/prime';
+import ComingSoon from '@/components/ComingSoon';
+import { PHONES_ENABLED } from '@/lib/siteMode';
 
 interface Props {
   params: Promise<{ lang: string; slug: string[] }>;
@@ -33,6 +35,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 async function ContentPage({ params }: Props) {
   const { slug } = await params;
   const path = '/' + slug.join('/');
+  // 휴대폰을 숨기는 동안 단말 할부 안내도 "준비 중입니다."만 보여 준다 (siteMode.ts)
+  if (!PHONES_ENABLED && path === '/phones/installment') {
+    return (
+      <PageShell path={path} title="단말 할부 안내">
+        <ComingSoon />
+      </PageShell>
+    );
+  }
   const page = await getContentPage(path);
   if (!page) notFound();
 

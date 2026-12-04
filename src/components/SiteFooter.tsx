@@ -61,9 +61,6 @@ export default async function SiteFooter() {
               <span className="block text-2xl font-black text-white">{AI_PHONE.number}</span>
               <span className="block text-[11px] text-white/50">{t(PHONE_TEXTS[1])}</span>
             </a>
-            <Link href="/support/inquiry" className="mt-3 inline-flex rounded-full border border-white/30 px-4 py-2 font-bold text-white hover:bg-white/10">
-              {t('1:1 상담문의')}
-            </Link>
           </div>
         </div>
       </div>

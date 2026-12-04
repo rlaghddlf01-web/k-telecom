@@ -39,7 +39,7 @@ export async function reportUrgent(args: Record<string, unknown>): Promise<strin
   if (now - windowStart > 60 * 60 * 1000) { windowStart = now; windowCount = 0; recent.clear(); }
   const key = `${type}|${summary}`;
   if (recent.has(key)) return '같은 내용이 이미 담당자에게 전달되었습니다. 고객에게 담당자가 확인한다고 안내하세요.';
-  if (windowCount >= 30) return '지금은 전달 요청이 너무 많아 접수하지 못했습니다. 고객에게 1:1 상담문의를 남기도록 안내하세요.';
+  if (windowCount >= 30) return '지금은 전달 요청이 너무 많아 접수하지 못했습니다. 고객에게 잠시 후 다시 말씀해 주시거나 대표 전화로 연락하도록 안내하세요.';
   windowCount += 1;
   recent.set(key, now);
 
@@ -53,6 +53,6 @@ export async function reportUrgent(args: Record<string, unknown>): Promise<strin
   });
   const kakao = await sendKakaoMemo(`🚨 긴급(${label}·${SOURCES[source]})\n${summary}${contact ? `\n연락처: ${contact}` : ''}`);
 
-  if (saved.failed && !kakao) return '담당자에게 전달하지 못했습니다. 고객에게 1:1 상담문의를 남기거나 대표 전화로 연락하도록 안내하세요.';
+  if (saved.failed && !kakao) return '담당자에게 전달하지 못했습니다. 고객에게 대표 전화로 연락하도록 안내하세요.';
   return '담당자에게 긴급으로 전달했습니다. 고객에게는 "담당자에게 전달했고, 확인되는 대로 연락드린다"까지만 말하고, 해결을 약속하거나 시간을 장담하지 마세요.';
 }

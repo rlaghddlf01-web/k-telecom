@@ -15,9 +15,6 @@ export default function NotFound() {
           <Link href="/" className="rounded-full bg-brand px-7 py-3 text-sm font-bold text-white hover:bg-brand-dark">
             {t('홈으로')}
           </Link>
-          <Link href="/support/inquiry" className="rounded-full border border-black/15 px-7 py-3 text-sm font-bold hover:border-brand hover:text-brand">
-            {t('1:1 상담문의')}
-          </Link>
         </div>
       </main>
       <SiteFooter />

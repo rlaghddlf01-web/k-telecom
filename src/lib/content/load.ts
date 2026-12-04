@@ -19,6 +19,8 @@ import { PLANS, SAMPLE_DATA, type Network, type Plan } from '@/lib/plans';
 import { EVENTS, NOTICES, type Post } from '@/lib/boards';
 import { FAQS, KO_FAQS, type Faq } from '@/lib/faq';
 import { COMPANY } from '@/lib/site';
+import { isRemovedLink } from '@/lib/menu';
+import { PHONES_ENABLED, PLANS_ENABLED } from '@/lib/siteMode';
 import { PHONES_COMING_SOON, PHONES_SOON_BADGE, PHONES_SOON_PRICE } from '@/lib/phoneStatus';
 import type { Banner, BannerPosition, FooterSettings, HeaderSettings, SiteSettings, ThemeKey } from '@/lib/content/types';
 
@@ -129,6 +131,7 @@ const markSoon = (p: Phone): Phone => (PHONES_COMING_SOON ? { ...p, badge: PHONE
 const DEFAULT_PHONES = PHONES.map(withExtras).map(markSoon);
 
 const loadProducts = cache(async (lang: string): Promise<Phone[]> => {
+  if (!PHONES_ENABLED) return []; // 숨김 중 (siteMode.ts)
   if (storeMode() === 'none') return DEFAULT_PHONES;
   try {
     const rows = await listRows('products');
@@ -177,6 +180,7 @@ export interface PlansResult {
 }
 
 const loadPlans = cache(async (lang: string): Promise<PlansResult> => {
+  if (!PLANS_ENABLED) return { plans: [], sample: false }; // 숨김 중 (siteMode.ts)
   const fallback: PlansResult = { plans: PLANS, sample: SAMPLE_DATA };
   if (storeMode() === 'none') return fallback;
   try {
@@ -369,5 +373,13 @@ export const getSiteSettings = cache(async (): Promise<SiteSettings> => {
   }
   // 사업자 정보(상호·대표·주소·이메일·사업자등록번호·통신판매업 신고번호)는 법적으로 맞아야 해서 항상 site.ts 의 값을 쓴다
   footer = { ...footer, company: { ...footer.company, name: COMPANY.name, ceo: COMPANY.ceo, address: COMPANY.address, email: COMPANY.email, bizNumber: COMPANY.bizNumber, salesNumber: COMPANY.salesNumber } };
+  // 사전승낙 심사 요청(12-04)으로 없앤 제휴·1:1 상담문의 링크는 관리자에 저장돼 있어도 내보내지 않는다
+  header = {
+    ...header,
+    menu: header.menu.filter((m) => !isRemovedLink(m.href)).map((m) => ({ ...m, children: m.children.filter((c) => !isRemovedLink(c.href)) })),
+    utility: header.utility.filter((l) => !isRemovedLink(l.href)),
+    ...(isRemovedLink(header.ctaHref) ? { ctaLabel: '', ctaHref: '' } : {}),
+  };
+  footer = { ...footer, links: footer.links.filter((l) => !isRemovedLink(l.href)) };
   return { header, footer };
 });

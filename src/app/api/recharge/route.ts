@@ -5,11 +5,14 @@ import { sendKakaoMemo } from '@/lib/server/kakaoNotify';
 import { DATA_PRODUCTS, RECHARGE_KINDS, RECHARGE_PREFIX, VOICE_AMOUNTS, planItemValue, type RechargeKind } from '@/lib/recharge';
 import { getPlans } from '@/lib/content/load';
 import { isLang } from '@/lib/langs';
+import { PLANS_ENABLED } from '@/lib/siteMode';
 
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 
 /** 선불 충전 요청 접수: 번호·종류·상품만 저장한다. 결제 정보는 받지 않는다. */
 export async function POST(req: Request) {
+  // 요금제·충전을 숨기는 동안(siteMode.ts)은 접수하지 않는다
+  if (!PLANS_ENABLED) return NextResponse.json({ error: '준비 중입니다.' }, { status: 503 });
   if (!rateLimit(`recharge:${clientIp(req)}`, 5, 10 * 60 * 1000)) {
     return NextResponse.json({ error: '요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.' }, { status: 429 });
   }

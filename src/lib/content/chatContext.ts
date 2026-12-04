@@ -101,16 +101,8 @@ export const PAGE_HELPS: PageHelp[] = [
     match: (p) => p.startsWith('/support'),
     teaser: GENERIC_TEASER,
     delayMs: 12000,
-    chips: ['문의는 어디로 하면 되나요?', '답변은 언제 받을 수 있나요?', '자주 묻는 질문에서 답을 찾지 못했어요', '직원과 직접 상담하고 싶어요'],
-    topic: 'the support pages (notices, FAQ, 1:1 inquiry form). Point to the 1:1 inquiry page or the messenger buttons for staff help.',
-  },
-  {
-    id: 'partnership',
-    match: (p) => p.startsWith('/partnership'),
-    teaser: GENERIC_TEASER,
-    delayMs: 15000,
-    chips: ['제휴 신청은 어떻게 하나요?', '어떤 제휴를 받고 있나요?', '신청 후 연락은 언제 오나요?'],
-    topic: 'the partnership application page for companies that want to cooperate with K-Telecom. Do not promise outcomes or timing.',
+    chips: ['문의는 어디로 하면 되나요?','자주 묻는 질문에서 답을 찾지 못했어요', '직원과 직접 상담하고 싶어요'],
+    topic: 'the support pages (notices, FAQ). There is NO 1:1 inquiry form and NO partnership form on this site; for staff help point to the company phone number or the chat.',
   },
   {
     id: 'home',

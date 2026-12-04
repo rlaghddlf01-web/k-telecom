@@ -41,10 +41,7 @@ export default function HomeSupport({ phone, notices, faqs }: HomeSupportProps) 
               {phone}
             </a>
           )}
-          <p className="mt-2 text-xs text-white/55">{ht('전화 또는 1:1 상담문의로 편하게 문의하세요.')}</p>
-          <Link href="/support/inquiry" className="mt-6 inline-flex rounded-full bg-brand px-6 py-2.5 text-xs font-bold hover:bg-brand-dark">
-            {ht('1:1 상담문의')}
-          </Link>
+          <p className="mt-2 text-xs text-white/55">{ht('전화로 편하게 문의하세요.')}</p>
         </div>
 
         <div className="min-w-0 rounded-3xl bg-soft p-6">
